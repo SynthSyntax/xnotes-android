@@ -6,7 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>xnotes</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d0406f' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E">
+<!-- The app's own icon, from ic_launcher_foreground.xml. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='31.5 31.5 45 45'%3E%3Cpath fill='%234a34b0' d='M32.292,41.354L44.292,57.354L32.292,73.354L38.292,73.354L51.383,66.809L56.292,73.354L62.292,73.354L75.708,66.646L63.708,50.646L75.708,34.646L69.708,34.646L56.617,41.191L51.708,34.646L45.708,34.646Z'/%3E%3Cpath fill='%238d73ff' d='M45.708,34.646L32.292,41.354L38.292,41.354L51.708,34.646ZM69.708,34.646L56.617,41.191L56.739,41.354L62.292,41.354L75.708,34.646Z'/%3E%3Cpath fill='%23ff6b9a' d='M51.708,34.646L38.292,41.354L50.292,57.354L38.292,73.354L51.708,66.646L54.484,62.944L62.292,73.354L75.708,66.646L63.708,50.646L75.708,34.646L62.292,41.354L59.516,45.056Z'/%3E%3C/svg%3E">
 <!-- Put here by xnotes, which replaces it when it has a newer one. It reads; only Rename and Delete change files. -->
 <style>
 :root {
@@ -660,16 +661,20 @@ function button(inside, cls, f, said) {
   return b
 }
 
+let menuOf = null
 function openMenu(n, by) {
+  // The same dots again put it away.
+  if (menuOf === keyed(n)) return closeMenu()
+  menuOf = keyed(n)
   const item = (name, said, cls, f) => { const b = button(icon(name), cls, () => { closeMenu(); f() }); b.append(said); b.setAttribute('role', 'menuitem'); return b }
-  $('menu').replaceChildren(item('note', 'Rename', '', () => rename(n)), item('check', 'Select', '', () => toggle(n)), item('trash', 'Delete', 'danger', () => remove([n])))
+  $('menu').replaceChildren(item('note', 'Rename', '', () => rename(n)), item('trash', 'Delete', 'danger', () => remove([n])))
   $('menu').hidden = false
   const at = by.getBoundingClientRect(), m = $('menu').getBoundingClientRect()
   $('menu').style.left = `${Math.max(8, Math.min(at.right - m.width, innerWidth - m.width - 8))}px`
   $('menu').style.top = `${at.bottom + m.height + 8 > innerHeight ? at.top - m.height - 4 : at.bottom + 4}px`
   $('menu').firstChild.focus()
 }
-function closeMenu() { $('menu').hidden = true }
+function closeMenu() { $('menu').hidden = true; menuOf = null }
 addEventListener('click', closeMenu)
 $('main').addEventListener('scroll', closeMenu)
 

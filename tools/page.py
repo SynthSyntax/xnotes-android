@@ -165,6 +165,14 @@ try {
   const list = async d => (await (await fetch('/__files?' + d)).json()).join('|')
   go('#/Bin'); await until('the bin folder', () => all('.note').length === 6)
   const name = async v => { $('#ask input').value = v; press('Rename'); await nap(500) }
+  const dots = n => cell(n).querySelector('.more').click(), up = () => !$('#menu').hidden
+  dots('Two'); if (!up() || all('#menu button').map(b => b.textContent).join() !== 'Rename,Delete') bad.push('the menu is not Rename and Delete')
+  dots('Two'); if (up()) bad.push('the dots do not put their menu away')
+  dots('Two'); if (!up()) bad.push('the menu does not come back')
+  dots('Three'); if (!up()) bad.push('the menu does not move to another note')
+  document.body.click(); if (up()) bad.push('a click elsewhere leaves the menu')
+  const mark = new Image(); mark.src = $('link[rel=icon]').href
+  await until('the icon draws', () => mark.complete && mark.naturalWidth > 0)
   menu('Two', 'Rename'); await until('rename asks', () => head() === 'Rename note' && $('#ask input').value === 'Two')
   for (const v of ['', '.hidden', 'a/b', 'a:b', 'TWO', 'taken']) { await name(v); if (!$('#ask').open || !$('#ask .wrong').textContent) bad.push('takes the name ' + v) }
   await name(' Zwölf #2 50%.xnote ')
@@ -209,7 +217,11 @@ def browse(name, command, dav):
             self.send_response(code)
             for k, v in headers: self.send_header(k, v)
             self.send_header("Content-Length", str(len(body))); self.end_headers()
-            if self.command != "HEAD": self.wfile.write(body)
+            try:
+                if self.command != "HEAD": self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                # A browser drops what it was fetching when a note is closed.
+                self.close_connection = True
         def any(self):
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             if self.path == "/__check.js": return self.say(200, CHECK.encode(), [("Content-Type", "text/javascript")])
