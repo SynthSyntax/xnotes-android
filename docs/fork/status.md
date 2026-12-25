@@ -8,6 +8,7 @@ reasoning to `decisions.md` and surprises to `learnings.md`.
 - Sync with a WebDAV server (Sync page, "Connect a WebDAV server"). Google Drive sync still works as upstream made it.
 - Readable PDF copies: every note, canvas and PDF gets a PDF in `xnotes-pdf` on the WebDAV server, kept level by itself.
 - A web page to read them, `xnotes-view` on the WebDAV server: folders, previews, search, recent notes. Read-only.
+  Published apart from the app with `tools/page.py`.
 - "Update app" on the About page, fed by this repo's GitHub releases.
 - One-command releases: `tools/release.sh`.
 

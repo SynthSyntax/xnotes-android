@@ -34,6 +34,14 @@ Never point them at a server that holds real notes.
 
 `tools/sim.py` taps by label and reads the screen: `python3 tools/sim.py tap:About wait:1 show:`.
 
+## The notes page
+
+    python3 tools/page.py test                                            # Chrome and Firefox, on a throwaway server
+    python3 tools/page.py publish                                         # test, number, commit, upload, push
+
+`publish` needs a clean `webdav` branch, and `python3 tools/page.py login` once, in a terminal. No release of the app is
+needed; the next one carries the same page.
+
 ## Release
 
     tools/release.sh --dry-run 0.9.14-dav3 "What changed"                 # build and check only

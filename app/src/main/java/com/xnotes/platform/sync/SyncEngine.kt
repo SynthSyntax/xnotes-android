@@ -17,7 +17,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.pm.PackageInfoCompat
 import com.xnotes.R
 import com.xnotes.core.sync.ActivityLog
 import com.xnotes.core.sync.Answer
@@ -364,7 +363,7 @@ object SyncEngine {
         val url = a?.server?.let(WebDavCloud::address) ?: return DriveCloud(api, store)
         val dav = WebDavClient(url, a.name, a.refresh)
         val work = File(app.noBackupFilesDir, "sync/copies")
-        val page = NotesPage(dav, work, PackageInfoCompat.getLongVersionCode(app.packageManager.getPackageInfo(app.packageName, 0))) { app.assets.open("${NotesPage.ASSETS}/$it") }
+        val page = NotesPage(dav, work) { app.assets.open("${NotesPage.ASSETS}/$it") }
         return WebDavCloud(dav, { store.appFolder }, { store.appFolder = it }, pdfs = PdfCopies(dav, work), page = page)
     }
 

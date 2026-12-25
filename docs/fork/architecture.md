@@ -57,14 +57,18 @@ property `of`: the id and MD5 of what it is of, and its own size as made.
 ### The notes page
 
 `app/src/main/assets/viewer/index.html` is the whole page, without a build step or a framework; pdf.js beside it draws the
-previews and the browser's own viewer shows an opened note. `NotesPage` puts the files in `xnotes-view` on the server, once
-per build that changes them, before the copies are made. A newer build's page is never replaced by an older one's.
+previews and the browser's own viewer shows an opened note. It has a version of its own, `viewer/VERSION`, a date and a
+number, kept on the server in the page's `of` property. `tools/page.py publish` uploads it directly. `NotesPage` puts the
+app's copy in `xnotes-view` where there is none or an older one, before the PDF copies are made.
+
+Page and app meet in three things only: the folder names, the `of` property, and `id` and `md5` on the notes. Change one of
+those in both, and keep the page able to read what the last released app writes.
 
 The page lists `xnotes-pdf` and `xnotes` itself with `PROPFIND`, using the browser's login, and joins them by the copies'
 `of`: the note gives the date and kind, the copy the PDF. It looks again every minute and on focus. Previews are drawn once
 for each version of a PDF and kept in the browser's IndexedDB.
 
-To work on it, upload the folder to `xnotes-view` on the test server and reload; the app is not needed.
+`tools/page.py test` tries it in Chrome and Firefox.
 
 ## Updates
 

@@ -29,6 +29,12 @@ if (( ! dry )); then
     gh auth status >/dev/null 2>&1 || fail "sign in with: gh auth login"
 fi
 
+# The app only puts its page where an older number is, so a page changed since it was numbered would never arrive.
+page=app/src/main/assets/viewer
+if (( ! dry )) && [[ "$(git log -1 --format=%H -- $page)" != "$(git log -1 --format=%H -- $page/VERSION)" ]]; then
+    fail "the notes page changed since it was numbered; publish it first: tools/page.py publish"
+fi
+
 # One above the highest number ever released, whatever a merge from upstream left in the file.
 code="$(code_in < $gradle_file)"
 while read -r t; do

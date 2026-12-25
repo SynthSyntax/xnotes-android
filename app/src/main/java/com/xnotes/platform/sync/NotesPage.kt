@@ -10,15 +10,14 @@ import java.security.MessageDigest
  * It has a folder of its own beside the copies: a web server answers for a folder holding an index.html with that page,
  * and Apache then refuses to list the folder, which [PdfCopies] and the page itself both need of theirs.
  *
- * The page says in a property which build of xnotes put it there, so that of two devices the newer one's page stays. One
- * without the property is somebody else's and is left alone.
+ * The page has a version of its own, as `tools/page.py` also publishes it between releases of the app. It is kept in a
+ * property, so a page already there is only replaced by a newer one. One without the property is somebody else's and is
+ * left alone.
  */
 internal class NotesPage(
     private val dav: WebDavClient,
     private val work: File,
-    /** This build's number. */
-    private val build: Long,
-    /** Opens one of [FILES], as shipped with the app. */
+    /** Opens one of [FILES], or [VERSION], as shipped with the app. */
     private val open: (String) -> InputStream,
 ) {
     private var done = false
@@ -26,10 +25,11 @@ internal class NotesPage(
     /** Puts the page on the server unless one as new is there. */
     fun bring() {
         if (done) return
+        val version = open(VERSION).use { it.reader().readText().trim().toLong() }
         val there = dav.find(INDEX)?.firstOrNull()
         if (there != null) {
             val said = there.props[WebDavClient.OF]?.split(' ')?.takeIf { it.size == 3 && it[0] == MARK }
-            if (said == null || (said[1].toLongOrNull() ?: 0L) >= build || said[2] == sum()) {
+            if (said == null || (said[1].toLongOrNull() ?: 0L) >= version) {
                 done = true
                 return
             }
@@ -38,7 +38,7 @@ internal class NotesPage(
         // The page goes last and whole, so it is never there without what it loads.
         for (name in FILES) if (name != PAGE) put(name, "$ROOT/$name")
         put(PAGE, PART)
-        dav.mark(PART, mapOf(WebDavClient.OF to "$MARK $build ${sum()}"), null)
+        dav.mark(PART, mapOf(WebDavClient.OF to "$MARK $version ${sum()}"), null)
         dav.move(PART, INDEX, over = true)
         done = true
     }
@@ -69,6 +69,7 @@ internal class NotesPage(
 
         /** Where the files are among the app's assets. */
         const val ASSETS = "viewer"
+        const val VERSION = "VERSION"
         val FILES = listOf(PAGE, "pdf.js", "pdf.worker.js", "openjpeg.wasm", "jbig2.wasm", "LICENSES.txt")
     }
 }

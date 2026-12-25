@@ -21,7 +21,9 @@ class NotesPageTest {
     private val dav by lazy { client("$space/") }
     private var opened = 0
 
-    private fun page(build: Long, text: String) = NotesPage(dav, work, build) { opened++; "$text $it".byteInputStream() }
+    private fun page(version: Long, text: String) = NotesPage(dav, work) {
+        if (it == NotesPage.VERSION) "$version\n".byteInputStream() else "$text $it".byteInputStream().also { opened++ }
+    }
     private fun text(name: String) = ByteArrayOutputStream().also { dav.get("xnotes-view/$name", it) }.toString("UTF-8")
 
     @Before fun begin() {
@@ -44,7 +46,7 @@ class NotesPageTest {
         assertEquals("nothing is read or sent again", 0, opened)
     }
 
-    @Test fun `a newer build replaces it and an older one does not`() {
+    @Test fun `a newer page replaces it and an older one does not`() {
         page(2, "second").bring()
         page(1, "first").bring()
         assertEquals("second index.html", text("index.html"))
@@ -67,6 +69,8 @@ class NotesPageTest {
     }
 
     @Test fun `every file is shipped with the app`() {
+        // Builds up to 78 marked the page with the app's build number, which any version must be above.
+        assertTrue(File("src/main/assets/${NotesPage.ASSETS}/${NotesPage.VERSION}").readText().trim().toLong() > 2026_00_00_00L)
         for (name in NotesPage.FILES) assertTrue(name, File("src/main/assets/${NotesPage.ASSETS}/$name").length() > 0)
     }
 }
