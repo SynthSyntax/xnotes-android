@@ -7691,8 +7691,8 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         out: OutputStream,
         onProgress: (Int, Int) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
+        name: String = queryDisplayName(android.net.Uri.parse(srcUri)).orEmpty(),
     ) {
-        val name = queryDisplayName(android.net.Uri.parse(srcUri)).orEmpty()
         val title = com.xnotes.core.util.Paths.stem(name)
         if (com.xnotes.core.util.DocumentKind.ofName(name) == com.xnotes.core.util.DocumentKind.CANVAS) {
             exportCanvasFileToPdf(srcUri, out, onProgress, isCancelled, title)
@@ -11331,6 +11331,14 @@ class Editor(context: Context, val pane: Pane = Pane.PRIMARY) : ToolPopupHost, S
         override fun templatesChanged() = reloadTemplateLibrary()
 
         override fun cover(uri: String, name: String, modified: Long): ByteArray? = runCatching { syncCover(uri, name, modified) }.getOrNull()
+
+        override fun pdf(file: java.io.File, name: String, to: java.io.File): Boolean = try {
+            java.io.FileOutputStream(to).use { exportFileToPdf(android.net.Uri.fromFile(file).toString(), it, name = name) }
+            to.length() > 0L
+        } catch (e: Exception) {
+            android.util.Log.w("xnotes.sync", "a copy could not be drawn", e)
+            false
+        }
     }
 
     init {

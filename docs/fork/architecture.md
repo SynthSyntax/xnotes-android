@@ -41,6 +41,19 @@ cleared rather than read as "every note was deleted".
 
 A write or delete takes a WebDAV lock, checks that the file is still the one last seen, and only then goes ahead.
 
+### PDF copies
+
+After a pass that sends, `SyncEngine.copies` calls `CloudService.copies`, which only WebDAV has: `PdfCopies` compares the
+server's listing with the folder `xnotes-pdf` beside `xnotes`. Nothing is recorded on the device; each copy carries a
+property `of`: the id and MD5 of what it is of, and its own size as made.
+
+- A PDF is copied by the server (`COPY`). A note or canvas is drawn by `SyncHost.pdf`, from a private copy whose MD5 is the
+  one on the server, so a note being edited is never drawn halfway.
+- Each is uploaded as `.xnotes-part-…`, marked, and moved into place, so nobody reads half a file.
+- No `of`: somebody else's file, never touched. A size other than the one marked: somebody wrote on it, so it is renamed
+  "(edited)" and left to them.
+- The notes are synced before this starts, a waiting pass interrupts it, and its failures never show as sync trouble.
+
 ## Updates
 
 `UpdateButton` (ui) -> `AppUpdate` (platform) -> `releases/latest/download/newest.properties` on GitHub: build number,

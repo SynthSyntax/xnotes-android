@@ -6,6 +6,7 @@ reasoning to `decisions.md` and surprises to `learnings.md`.
 ## Works
 
 - Sync with a WebDAV server (Sync page, "Connect a WebDAV server"). Google Drive sync still works as upstream made it.
+- Readable PDF copies: every note, canvas and PDF gets a PDF in `xnotes-pdf` on the WebDAV server, kept level by itself.
 - "Update app" on the About page, fed by this repo's GitHub releases.
 - One-command releases: `tools/release.sh`.
 
@@ -13,11 +14,12 @@ reasoning to `decisions.md` and surprises to `learnings.md`.
 
 - The Chinese strings do not cover what the fork added or reworded; those lines show in English.
 - WebDAV has no revisions, covers or storage figure, so the parts of the Sync page that show them stay empty.
-- `.xnote` and `.xcanvas` open only in xnotes. A note converts to PDF and stays editable as one; a canvas can only be
-  exported, as a snapshot.
+- `.xnote` and `.xcanvas` open only in xnotes. Everything else reads the copies in
+  `xnotes-pdf`, which are for reading: what is written on one does not come back to the note.
+- A copy is drawn by a device that holds the note, with xnotes open or just left. There is no progress or off switch.
+- Drawn as Export PDF draws, so where a page takes its paper colour from the theme, so does its copy.
 - Two real tablets have not been synced against each other yet; two simulated devices have, in `WebDavCloudTest`.
 
 ## Ideas, not started
 
-- PDF copies made by the app: whenever a note or canvas syncs, upload a readable PDF of it to a separate folder on the
-  server, so a computer can read everything without converting by hand. `Editor.exportFileToPdf` already draws both kinds.
+None written down yet.

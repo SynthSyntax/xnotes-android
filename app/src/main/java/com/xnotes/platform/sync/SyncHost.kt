@@ -30,6 +30,9 @@ interface SyncHost {
 
     /** A small cover of the document at [uri], as PNG, or null. IO. */
     fun cover(uri: String, name: String, modified: Long): ByteArray?
+
+    /** Draws [file], a private copy of the note or canvas [name], as a PDF into [to], as Export PDF does; false when it could not. IO. */
+    fun pdf(file: File, name: String, to: File): Boolean
 }
 
 /** The files a save is writing right now, by document key: sync copies none of them until the write is out. */

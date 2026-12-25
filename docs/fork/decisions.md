@@ -2,6 +2,10 @@
 
 Newest first. Add one when a choice was made between real alternatives; say what was turned down and why.
 
+**PDF copies made by the app, in a folder of their own.** Turned down: a viewer for the computer, which would have to draw
+everything xnotes draws, and converting on the server, for the same reason. A folder of their own, so that sync never takes
+a copy for a note. PDFs among the notes are copied there too, so that one folder holds everything there is to read.
+
 **Updates by a button, from GitHub releases.** Turned down: sending APKs by hand (too much work), Obtainium (a second app
 to install and keep), the Play Store (account, fee and review for a personal app), and a folder on the user's own server
 (built, then dropped: the code is on GitHub anyway, and GitHub works without a VPN). It only looks when tapped.

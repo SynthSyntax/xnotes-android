@@ -32,6 +32,7 @@ internal class WebDavCloud(
     private val known: () -> String?,
     private val remember: (String) -> Unit,
     private val pause: (Long) -> Unit = { Thread.sleep(it) },
+    private val pdfs: PdfCopies? = null,
 ) : CloudService {
 
     @Volatile private var closed = false
@@ -186,6 +187,11 @@ internal class WebDavCloud(
         } finally {
             if (!done) dav.unlock(full(at), token, folder = true)
         }
+    }
+
+    override fun copies(items: List<RemoteItem>, here: (String) -> Boolean, drawer: CopyDrawer, stop: () -> Boolean) = answering {
+        pdfs?.bring(items, here, drawer) { closed || stop() }
+        Unit
     }
 
     override fun cover(id: String): ByteArray? = null

@@ -10,12 +10,20 @@ Things that cost time once. One line of what happens, one of what to do.
 - **`WebDavCloudTest` is skipped without a server.** Skipped is not passed; `release.sh` treats it as a failure.
 - **`adb install` refuses a debug APK built for one ABI.** It is marked test-only: add `-t`, or use `:app:installDebug`.
 
+- **`File.createTempFile` throws on a prefix under three letters.** Easy to do in a test helper.
+
+## The simulator
+
+- Tapping Pen while it is the tool opens its options, and the next stroke only closes them. A new canvas starts on Pan.
+- The connect dialog moves when the keyboard opens: go from field to field with `input keyevent 61` (Tab), not taps.
+
 ## WebDAV on Apache
 
 - A folder's URL needs its trailing slash, or the answer is a 301. `WebDavClient` never follows redirects, since one would
   carry the password along; pass `folder = true`.
 - `PUT` returns no ETag, and an ETag is weak (`W/`) for about a second after a write.
 - `PROPFIND` with depth infinity is refused with 403. Walk the tree a level at a time.
+- `LOCK` on a name with nothing there makes an empty file of it. Look before locking.
 - `PUT` into a folder locked by someone else can answer 207, not 423. Treat 207 on a `PUT` as a failure.
 
 ## Android

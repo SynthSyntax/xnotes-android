@@ -114,15 +114,20 @@ internal class WebDavClient(private val base: HttpUrl, user: String, password: S
         call("MKCOL", url(path, true), null) { r -> if (r.code != 405) wanted(r, 201) }
     }
 
-    /** Moves [from] to [to], never over something there. */
-    fun move(from: String, to: String) {
-        call("MOVE", url(from), null, mapOf("Destination" to url(to).toString(), "Overwrite" to "F")) { r -> wanted(r, 201, 204) }
+    /** Moves [from] to [to], [over] what is there only when told so. */
+    fun move(from: String, to: String, over: Boolean = false) {
+        call("MOVE", url(from), null, mapOf("Destination" to url(to).toString(), "Overwrite" to if (over) "T" else "F")) { r -> wanted(r, 201, 204) }
     }
 
-    /** Deletes the item at [path], on which the lock [token] is held; a folder goes with all it holds. */
-    fun delete(path: String, token: String, folder: Boolean = false) {
+    /** Has the server copy the file [from] to [to], where there is nothing yet. */
+    fun copy(from: String, to: String) {
+        call("COPY", url(from), null, mapOf("Destination" to url(to).toString(), "Overwrite" to "F", "Depth" to "0")) { r -> wanted(r, 201, 204) }
+    }
+
+    /** Deletes the item at [path], on which the lock [token] is held when there is one; a folder goes with all it holds. */
+    fun delete(path: String, token: String?, folder: Boolean = false) {
         val at = url(path, folder)
-        call("DELETE", at, null, mapOf("If" to "<$at> ($token)")) { r -> if (r.code != 404) wanted(r, 200, 204) }
+        call("DELETE", at, null, if (token == null) emptyMap() else mapOf("If" to "<$at> ($token)")) { r -> if (r.code != 404) wanted(r, 200, 204) }
     }
 
     /** Takes the write lock on [path], and on all a [folder] there holds, for at most [LOCK_SECONDS]. */
@@ -241,7 +246,10 @@ internal class WebDavClient(private val base: HttpUrl, user: String, password: S
         const val ETAG = "etag"
         const val DEVICE = "device"
         const val CREATED = "created"
-        private val PROPS = listOf(ID, MD5, ETAG, DEVICE, CREATED)
+
+        /** On a PDF copy: which file it is of, at what content, and its size as made. */
+        const val OF = "of"
+        private val PROPS = listOf(ID, MD5, ETAG, DEVICE, CREATED, OF)
 
         private const val LOCK_SECONDS = 600
         private val XML = "application/xml; charset=utf-8".toMediaType()

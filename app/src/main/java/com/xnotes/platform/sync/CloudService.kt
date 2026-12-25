@@ -1,6 +1,7 @@
 package com.xnotes.platform.sync
 
 import com.xnotes.core.sync.Cloud
+import com.xnotes.core.sync.RemoteItem
 
 /** A [Cloud] as [SyncEngine] sets one up and asks more of it than a pass does: Google Drive, or a WebDAV server. */
 internal interface CloudService : Cloud {
@@ -16,6 +17,9 @@ internal interface CloudService : Cloud {
 
     /** The storage used and its limit in bytes, or null when the cloud does not say. */
     fun space(): Pair<Long, Long>?
+
+    /** Brings the readable copies kept beside the notes level with [items], where the cloud has any; see [PdfCopies.bring]. */
+    fun copies(items: List<RemoteItem>, here: (String) -> Boolean, drawer: CopyDrawer, stop: () -> Boolean) = Unit
 
     /** Forgets what the cloud held, as after signing out. */
     fun forget()

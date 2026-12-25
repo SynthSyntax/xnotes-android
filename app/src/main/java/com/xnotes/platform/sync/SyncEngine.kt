@@ -201,6 +201,9 @@ object SyncEngine {
     private val main = Handler(Looper.getMainLooper())
 
     private val jobs = AtomicInteger(0)
+
+    /** Passes waiting for the one running. */
+    private val waiting = AtomicInteger(0)
     private val queued = AtomicBoolean(false)
     @Volatile private var periodic: ScheduledFuture<*>? = null
     @Volatile private var later: ScheduledFuture<*>? = null
@@ -358,7 +361,8 @@ object SyncEngine {
     /** The cloud the account [a] is on: its WebDAV server, or Google Drive, which stands in while there is none. */
     private fun cloudFor(a: SyncStore.Account?): CloudService {
         val url = a?.server?.let(WebDavCloud::address) ?: return DriveCloud(api, store)
-        return WebDavCloud(WebDavClient(url, a.name, a.refresh), { store.appFolder }, { store.appFolder = it })
+        val dav = WebDavClient(url, a.name, a.refresh)
+        return WebDavCloud(dav, { store.appFolder }, { store.appFolder = it }, pdfs = PdfCopies(dav, File(app.noBackupFilesDir, "sync/copies")))
     }
 
     /** Works with [next] from here on: the pass runner is made again over it, and what still runs on the old one stops. */
@@ -790,6 +794,7 @@ object SyncEngine {
                     ),
                 )
             }
+            if (direction.pushes) copies(out, local, host)
         } catch (e: Stopped) {
             store.save()
             saveLog()
@@ -824,6 +829,31 @@ object SyncEngine {
             edit { withRecords(it.copy(status = Status.IDLE, trouble = Trouble.FAILED, tick = it.tick + 1)) }
         } finally {
             if (state.value.queue.isNotEmpty() || state.value.queueTotal != 0) edit { it.copy(queue = emptyList(), queueTotal = 0) }
+        }
+    }
+
+    /** After a pass that sent what there was to send: the readable copies follow. The notes are synced by then, so nothing here is trouble. */
+    private fun copies(out: Outcome, local: SafFolder, host: SyncHost) {
+        val dir = File(app.noBackupFilesDir, "sync/copies").apply { mkdirs() }
+        // Left by a process that was ended while it drew.
+        dir.listFiles()?.forEach { it.delete() }
+        val drawer = CopyDrawer { item, to ->
+            val note = File.createTempFile("note", ".tmp", dir)
+            try {
+                when {
+                    local.snapshot(item.path, note)?.md5 != item.md5 -> CopyDrawer.Drawn.NOT_HERE
+                    host.pdf(note, SyncPaths.name(item.path), to) -> CopyDrawer.Drawn.DONE
+                    else -> CopyDrawer.Drawn.FAILED
+                }
+            } finally {
+                note.delete()
+            }
+        }
+        try {
+            // A pass waiting its turn goes first, and is followed by this again.
+            cloud.copies(out.remote, { SyncPaths.key(it) in out.scan.byKey }, drawer) { waiting.get() > 0 || stopped() }
+        } catch (e: Exception) {
+            Log.w(TAG, "copies cut short: $e")
         }
     }
 
@@ -1330,7 +1360,9 @@ object SyncEngine {
 
     private fun submit(on: java.util.concurrent.ExecutorService, task: () -> Unit) {
         jobs.incrementAndGet()
+        if (on === worker) waiting.incrementAndGet()
         on.execute {
+            if (on === worker) waiting.decrementAndGet()
             try {
                 task()
             } catch (e: Exception) {

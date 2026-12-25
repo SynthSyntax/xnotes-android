@@ -1249,7 +1249,7 @@
     <string name="update_failed_connection">The update could not be downloaded. Check your internet connection.</string>
     <string name="update_other_app">The version on GitHub is not for this app.</string>
     <string name="sync_server_connect">Connect a WebDAV server</string>
-    <string name="sync_server_body">Notes go in a folder named xnotes at this address. Nothing else there is touched.</string>
+    <string name="sync_server_body">Notes go in a folder named xnotes at this address, and a PDF of each, for reading elsewhere, in xnotes-pdf. Nothing else there is touched.</string>
     <string name="sync_server_address">Address</string>
     <string name="sync_server_user">User name</string>
     <string name="sync_server_password">Password</string>
