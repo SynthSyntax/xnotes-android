@@ -19,7 +19,11 @@ import java.io.File
  */
 class SyncStore(private val dir: File) : RecordStore {
 
-    class Account(val refresh: String, val email: String, val name: String)
+    /**
+     * The account signed in to: Google's, or with [server] set, the one on the WebDAV server at that
+     * address, whose password then stands in [refresh] and whose user name in [name].
+     */
+    class Account(val refresh: String, val email: String, val name: String, val server: String = "")
 
     @Volatile var account: Account? = null
         private set
@@ -57,7 +61,7 @@ class SyncStore(private val dir: File) : RecordStore {
         records.clear()
         account = runCatching {
             val o = JSONObject(File(dir, ACCOUNT).readText())
-            Account(o.getString("refresh"), o.optString("email"), o.optString("name"))
+            Account(o.getString("refresh"), o.optString("email"), o.optString("name"), o.optString("server"))
         }.getOrNull()
         val o = runCatching { JSONObject(File(dir, STATE).readText()) }.getOrNull() ?: return@synchronized
         root = o.optString("root").ifEmpty { null }
@@ -85,7 +89,7 @@ class SyncStore(private val dir: File) : RecordStore {
         if (a == null) {
             f.delete()
         } else {
-            write(f, JSONObject().put("refresh", a.refresh).put("email", a.email).put("name", a.name))
+            write(f, JSONObject().put("refresh", a.refresh).put("email", a.email).put("name", a.name).put("server", a.server))
         }
     }
 

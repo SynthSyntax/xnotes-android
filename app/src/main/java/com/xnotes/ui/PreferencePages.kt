@@ -986,7 +986,7 @@ private fun syncGroups(s: PrefsState): List<PrefGroup> {
                 if (sync.connected) {
                     add(
                         controlItem(stringResource(R.string.pref_drive_folder), stringResource(R.string.pref_drive_folder_desc)) {
-                            Text(stringResource(R.string.pref_drive_folder_value), color = dim, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
+                            Text(if (sync.server.isEmpty()) stringResource(R.string.pref_drive_folder_value) else "xnotes", color = dim, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
                         },
                     )
                 }
@@ -1027,6 +1027,8 @@ private fun AccountRow(sync: SyncEngine.State) {
     val context = LocalContext.current
     val accent = palette.accent.toComposeColor()
     var confirm by remember { mutableStateOf(false) }
+    var signingIn by remember { mutableStateOf(false) }
+    if (signingIn) ServerDialog("") { signingIn = false }
     PrefRow {
         Box(
             Modifier.size(40.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)),
@@ -1039,7 +1041,7 @@ private fun AccountRow(sync: SyncEngine.State) {
         Spacer(Modifier.width(14.dp))
         if (sync.connected) {
             val email = sync.email.ifEmpty { null }
-            PrefLabel(email ?: stringResource(R.string.sync_drive), if (email != null) stringResource(R.string.sync_drive) else null, modifier = Modifier.weight(1f))
+            PrefLabel(email ?: stringResource(R.string.sync_drive), if (email != null) stringResource(if (sync.server.isEmpty()) R.string.sync_drive else R.string.sync_server) else null, modifier = Modifier.weight(1f))
             PrefTextButton(stringResource(R.string.sync_disconnect)) { confirm = true }
         } else {
             val trouble = sync.trouble?.takeIf { it == SyncEngine.Trouble.NOT_GRANTED || it == SyncEngine.Trouble.FAILED }
@@ -1052,7 +1054,10 @@ private fun AccountRow(sync: SyncEngine.State) {
             PrefLabel(stringResource(R.string.sync_drive), desc, modifier = Modifier.weight(1f))
             when {
                 sync.status == SyncEngine.Status.SIGNING_IN -> PrefTextButton(stringResource(R.string.cancel)) { SyncEngine.cancelSignIn() }
-                SyncEngine.configured -> PrefTextButton(stringResource(R.string.pref_connect)) {
+                else -> PrefTextButton(stringResource(R.string.sync_server)) { signingIn = true }
+            }
+            when {
+                sync.status != SyncEngine.Status.SIGNING_IN && SyncEngine.configured -> PrefTextButton(stringResource(R.string.pref_connect)) {
                     SyncEngine.connect { url -> if (!openSignIn(context, url)) SyncEngine.cancelSignIn() }
                 }
             }

@@ -54,7 +54,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -240,6 +243,8 @@ internal fun DialogField(
     error: String? = null,
     lines: Int = 1,
     autoFocus: Boolean = false,
+    /** Shows dots for what is typed, and keeps it out of the keyboard's suggestions. */
+    secret: Boolean = false,
     onDone: (() -> Unit)? = null,
     onEscape: (() -> Unit)? = null,
 ) {
@@ -270,7 +275,12 @@ internal fun DialogField(
             singleLine = lines == 1,
             minLines = lines,
             maxLines = if (lines == 1) 1 else 10,
-            keyboardOptions = if (lines == 1) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = when {
+                secret -> KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
+                lines == 1 -> KeyboardOptions(imeAction = ImeAction.Done)
+                else -> KeyboardOptions.Default
+            },
             keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
             cursorBrush = SolidColor(palette.accent.toComposeColor()),
             decorationBox = { inner ->
@@ -313,6 +323,8 @@ internal fun DialogField(
     error: String? = null,
     lines: Int = 1,
     autoFocus: Boolean = false,
+    /** Shows dots for what is typed, and keeps it out of the keyboard's suggestions. */
+    secret: Boolean = false,
     onDone: (() -> Unit)? = null,
     onEscape: (() -> Unit)? = null,
 ) {
@@ -328,6 +340,7 @@ internal fun DialogField(
         error = error,
         lines = lines,
         autoFocus = autoFocus,
+        secret = secret,
         onDone = onDone,
         onEscape = onEscape,
     )

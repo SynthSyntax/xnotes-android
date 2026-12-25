@@ -22,11 +22,12 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        applicationId = "com.xnotes"
+        // Its own name, so it installs beside the released xnotes rather than over it.
+        applicationId = "com.xnotes.dav"
         minSdk = 26
         targetSdk = 36
         versionCode = 75
-        versionName = "0.9.14"
+        versionName = "0.9.14-dav1"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
@@ -136,8 +137,10 @@ dependencies {
     implementation(libs.latex.parser)
     implementation(libs.latex.renderer)
     implementation(libs.bundles.commonmark)
+    implementation(libs.okhttp)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)
+    testImplementation(libs.okhttp.mockwebserver)
 }

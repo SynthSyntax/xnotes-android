@@ -148,8 +148,11 @@ internal fun SyncPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () ->
         SyncEngine.ignore("", folder = true, on = on) { ok -> if (!ok) editor.say(editor.string(R.string.sync_action_failed)) }
     }
     var deleting by remember { mutableStateOf<String?>(null) }
+    var signingIn by remember { mutableStateOf(false) }
     val connect = {
-        SyncEngine.connect { url -> if (!openSignIn(context, url)) SyncEngine.cancelSignIn() }
+        // Signing in again goes back to where this device was signed in.
+        if (s.server.isNotEmpty()) signingIn = true
+        else SyncEngine.connect { url -> if (!openSignIn(context, url)) SyncEngine.cancelSignIn() }
     }
     LaunchedEffect(s.connected) { if (!s.connected) view = null }
     LaunchedEffect(s.questions.isEmpty()) { if (s.questions.isEmpty() && view == SyncView.NEEDS_YOU) view = SyncView.CHANGES }
@@ -172,7 +175,7 @@ internal fun SyncPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () ->
             }
         }
         if (!s.connected) {
-            NotConnected(s, connect, Modifier.weight(1f).fillMaxWidth())
+            NotConnected(s, connect, { signingIn = true }, Modifier.weight(1f).fillMaxWidth())
         } else {
             // Worked out again when a list changes, not on every step of a transfer.
             val rows = remember(s.queue, s.waiting, s.behind, s.transfers.keys) { queueRows(s) }
@@ -225,6 +228,58 @@ internal fun SyncPane(editor: Editor, sidebarOpen: Boolean, onShowSidebar: () ->
         )
     }
     deleting?.let { DeleteFromDriveDialog(editor, it) { deleting = null } }
+    if (signingIn) ServerDialog(s.server) { signingIn = false }
+}
+
+/** Signs in to a WebDAV server: its address, a user name and a password. It stays open until that worked, or is put away. */
+@Composable
+internal fun ServerDialog(server: String, onDismiss: () -> Unit) {
+    var address by remember { mutableStateOf(server) }
+    var user by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var trying by remember { mutableStateOf(false) }
+    var wrong by remember { mutableStateOf<SyncEngine.ServerTrouble?>(null) }
+    val ready = !trying && address.isNotBlank() && user.isNotBlank() && password.isNotEmpty()
+    val go = {
+        if (ready) {
+            trying = true
+            wrong = null
+            SyncEngine.connectServer(address, user, password) {
+                trying = false
+                wrong = it
+                if (it == null) onDismiss()
+            }
+        }
+    }
+    SheetDialog(
+        title = stringResource(R.string.sync_server_connect),
+        onDismiss = onDismiss,
+        text = stringResource(R.string.sync_server_body),
+        foot = {
+            ConfirmButtons(stringResource(if (trying) R.string.sync_server_trying else R.string.pref_connect), onDismiss, enabled = ready, onConfirm = go)
+        },
+    ) {
+        val t = wrong
+        DialogField(
+            address, { address = it }, label = stringResource(R.string.sync_server_address), placeholder = "example.com/webdav", autoFocus = server.isEmpty(),
+            error = t?.takeIf { it != SyncEngine.ServerTrouble.LOGIN }?.let {
+                stringResource(
+                    when (it) {
+                        SyncEngine.ServerTrouble.ADDRESS -> R.string.sync_server_wrong_address
+                        SyncEngine.ServerTrouble.NOT_WEBDAV -> R.string.sync_server_wrong_folder
+                        SyncEngine.ServerTrouble.UNSUPPORTED -> R.string.sync_server_unsupported
+                        else -> R.string.sync_server_unreachable
+                    },
+                )
+            },
+            onEscape = onDismiss,
+        )
+        DialogField(user, { user = it }, label = stringResource(R.string.sync_server_user), onEscape = onDismiss)
+        DialogField(
+            password, { password = it }, label = stringResource(R.string.sync_server_password), secret = true,
+            error = if (t == SyncEngine.ServerTrouble.LOGIN) stringResource(R.string.sync_server_wrong_login) else null, onDone = { go() }, onEscape = onDismiss,
+        )
+    }
 }
 
 /** The (i) beside the title: what sync does, for whoever wants to read it. */
@@ -277,7 +332,7 @@ private fun SyncOverflow(allIgnored: Boolean, onIgnoreAll: () -> Unit, onDisconn
 
 /** Before sync is connected: the circular arrows, one line, and the button. */
 @Composable
-private fun NotConnected(s: SyncEngine.State, onConnect: () -> Unit, modifier: Modifier) {
+private fun NotConnected(s: SyncEngine.State, onConnect: () -> Unit, onServer: () -> Unit, modifier: Modifier) {
     val palette = LocalPalette.current
     Box(modifier, contentAlignment = Alignment.Center) {
         Column(
@@ -296,7 +351,8 @@ private fun NotConnected(s: SyncEngine.State, onConnect: () -> Unit, modifier: M
                     TextAction(stringResource(R.string.cancel)) { SyncEngine.cancelSignIn() }
                 }
             } else {
-                FilledButton(XnotesIcons.sync, stringResource(R.string.sync_connect_drive), enabled = SyncEngine.configured, onClick = onConnect)
+                FilledButton(XnotesIcons.cloud, stringResource(R.string.sync_server_connect), onClick = onServer)
+                OutlineButton(XnotesIcons.sync, stringResource(R.string.sync_connect_drive), enabled = SyncEngine.configured, onClick = onConnect)
             }
             if (!SyncEngine.configured) {
                 Text(stringResource(R.string.sync_no_client), color = palette.textDim.toComposeColor(), fontSize = 13.sp, textAlign = TextAlign.Center)
@@ -1283,7 +1339,7 @@ private fun TextAction(label: String, danger: Boolean = false, onClick: () -> Un
 
 /** The page's main action: filled with the accent. */
 @Composable
-private fun FilledButton(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun FilledButton(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = LocalPalette.current
     val shape = MaterialTheme.shapes.medium
     val fill = if (enabled) palette.accent.toComposeColor() else palette.border.toComposeColor()

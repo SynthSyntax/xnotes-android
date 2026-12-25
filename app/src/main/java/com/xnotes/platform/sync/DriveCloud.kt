@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Drive as sync's [Cloud]: everything under one "xnotes" folder at the top of My Drive, by path.
  * Google's refusals come out as [CloudException]s; a dropped connection stays a plain IOException.
  */
-internal class DriveCloud(private val api: DriveApi, private val store: SyncStore) : Cloud {
+internal class DriveCloud(private val api: DriveApi, private val store: SyncStore) : CloudService {
 
     /** The last listing's own items by id, for their covers and parents. */
     @Volatile private var drive: Map<String, DriveApi.Item> = emptyMap()
@@ -26,7 +26,7 @@ internal class DriveCloud(private val api: DriveApi, private val store: SyncStor
      * Finds the app folder, or makes it; [check] asks Drive that the one known is still there. True
      * when it is not the one the records were made against, as after the user deleted it on Drive.
      */
-    fun ensureAppFolder(check: Boolean): Boolean = drive {
+    override fun ensureAppFolder(check: Boolean): Boolean = drive {
         val known = store.appFolder
         if (known != null && (!check || api.get(known) != null)) return@drive false
         val found = api.findFolder(APP_FOLDER) ?: api.createFolder(APP_FOLDER, "root", mapOf(DriveApi.PROP_ROOT to "1"))
@@ -111,16 +111,19 @@ internal class DriveCloud(private val api: DriveApi, private val store: SyncStor
         true
     }
 
-    /** The link to the cover Drive keeps for the file [id], as last listed. */
-    fun thumbnailLink(id: String): String? = drive[id]?.thumbnail
+    /** The cover Drive keeps for the file [id], by its link as last listed. */
+    override fun cover(id: String): ByteArray? = drive[id]?.thumbnail?.let { api.thumbnail(it) }
 
-    fun thumbnail(link: String): ByteArray? = api.thumbnail(link)
+    override fun space(): Pair<Long, Long>? = api.about().let { it.usage to it.limit }
 
     /** Forgets what Drive held, as after signing out. */
-    fun forget() {
+    override fun forget() {
         drive = emptyMap()
         folders.clear()
     }
+
+    /** Signing out takes the token away, which stops every request by itself. */
+    override fun close() = Unit
 
     // --- helpers ---
 

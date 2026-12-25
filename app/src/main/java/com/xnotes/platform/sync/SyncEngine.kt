@@ -103,6 +103,9 @@ object SyncEngine {
     /** What stops sync until the user acts: red on the Sync row and page. */
     enum class Trouble { SIGNED_OUT, FULL, NOT_GRANTED, OTHER_FOLDER, NO_FOLDER, NO_CLIENT, FAILED, UNREADABLE }
 
+    /** Why a WebDAV server could not be connected to. */
+    enum class ServerTrouble { ADDRESS, LOGIN, NOT_WEBDAV, UNSUPPORTED, UNREACHABLE }
+
     /** A transfer running: [done] of [total] bytes, since [since] and last told at [at], both on the elapsed-time clock. */
     class Transfer(val path: String, val up: Boolean, val done: Long, val total: Long, val since: Long, val at: Long = since) {
         val fraction: Float get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
@@ -112,6 +115,8 @@ object SyncEngine {
     data class State(
         val connected: Boolean = false,
         val email: String = "",
+        /** The WebDAV server's address when sync goes there; "" with Google Drive. */
+        val server: String = "",
         val status: Status = Status.OFF,
         val trouble: Trouble? = null,
         val lastChecked: Long = 0L,
@@ -169,7 +174,7 @@ object SyncEngine {
     private lateinit var store: SyncStore
     private var auth: GoogleAuth? = null
     @Volatile private var api = DriveApi(::token)
-    private lateinit var cloud: DriveCloud
+    @Volatile private lateinit var cloud: CloudService
 
     /** A test's stand-in for Google is in use, reached over the cable rather than a network. */
     @Volatile private var standing = false
@@ -293,7 +298,7 @@ object SyncEngine {
             } else if (DriveConfig.configured) {
                 auth = GoogleAuth(DriveConfig.CLIENT_ID, DriveConfig.CLIENT_SECRET)
             }
-            cloud = DriveCloud(api, store)
+            cloud = cloudFor(store.account)
             ready = true
         }
         // An xnotes PDF is skipped while its pages are being drawn: it goes once the export is in.
@@ -301,7 +306,7 @@ object SyncEngine {
         log.restore(store.loadLog())
         val a = store.account
         flow.value = State(
-            connected = a != null, email = a?.email.orEmpty(), status = if (a != null) Status.IDLE else Status.OFF,
+            connected = a != null, email = a?.email.orEmpty(), server = a?.server.orEmpty(), status = if (a != null) Status.IDLE else Status.OFF,
             lastChecked = store.lastChecked, lastPass = store.lastPass, driveUsed = store.driveUsed, driveLimit = store.driveLimit, log = log.all(),
         ).let(::withRecords)
     }
@@ -350,7 +355,64 @@ object SyncEngine {
 
     private fun runner(): Syncer? = folder()?.let { syncer }
 
+    /** The cloud the account [a] is on: its WebDAV server, or Google Drive, which stands in while there is none. */
+    private fun cloudFor(a: SyncStore.Account?): CloudService {
+        val url = a?.server?.let(WebDavCloud::address) ?: return DriveCloud(api, store)
+        return WebDavCloud(WebDavClient(url, a.name, a.refresh), { store.appFolder }, { store.appFolder = it })
+    }
+
+    /** Works with [next] from here on: the pass runner is made again over it, and what still runs on the old one stops. */
+    @Synchronized
+    private fun use(next: CloudService) {
+        cloud.close()
+        cloud = next
+        local = null
+        syncer = null
+    }
+
     // --- signing in and out ---
+
+    /** Signs in to the WebDAV server at [address], once it is seen to do what sync needs; [done] gets what is wrong, or null. */
+    fun connectServer(address: String, user: String, password: String, done: (ServerTrouble?) -> Unit) {
+        if (!ready) return
+        submit(demand) {
+            val wrong = runCatching { tryServer(address, user.trim(), password) }.getOrElse {
+                Log.e(TAG, "connecting failed: $it", it)
+                ServerTrouble.UNREACHABLE
+            }
+            main.post { done(wrong) }
+        }
+    }
+
+    private fun tryServer(address: String, user: String, password: String): ServerTrouble? {
+        val url = WebDavCloud.address(address) ?: return ServerTrouble.ADDRESS
+        val account = SyncStore.Account(password, "$user · ${url.host}", user, url.toString())
+        try {
+            // Looked at apart from the records: the first pass is what compares the folder there with them.
+            WebDavCloud(WebDavClient(url, user, password), { store.appFolder }, {}).apply {
+                ensureAppFolder(true)
+                checkLocks()
+            }
+        } catch (e: CloudException) {
+            Log.w(TAG, "server refused: $e")
+            val code = (e.cause as? DavException)?.code
+            return when {
+                e.kind == CloudException.Kind.SIGNED_OUT -> ServerTrouble.LOGIN
+                code == 501 -> ServerTrouble.UNSUPPORTED
+                e.kind == CloudException.Kind.BUSY -> ServerTrouble.UNREACHABLE
+                else -> ServerTrouble.NOT_WEBDAV
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "server not reached: $e")
+            return ServerTrouble.UNREACHABLE
+        }
+        store.setAccount(account)
+        use(cloudFor(account))
+        edit { it.copy(connected = true, email = account.email, server = account.server, status = Status.IDLE, trouble = null) }
+        schedule()
+        check(full = true)
+        return null
+    }
 
     /** Starts sign-in: [open] shows Google's page in the browser. Sync starts once the browser comes back. */
     fun connect(open: (String) -> Unit) {
@@ -424,13 +486,14 @@ object SyncEngine {
         if (!ready) return
         pending?.cancel()
         submit(demand) {
-            store.account?.refresh?.let { r -> auth?.revoke(r) }
+            store.account?.takeIf { it.server.isEmpty() }?.let { auth?.revoke(it.refresh) }
             access = null
             store.clearAll()
             File(app.noBackupFilesDir, "sync/covers").deleteRecursively()
             File(app.cacheDir, "sync-compare").deleteRecursively()
             cloud.forget()
             syncer?.forget()
+            use(cloudFor(null))
             remote = null
             scanned = emptyMap()
             lastSent.clear()
@@ -451,7 +514,8 @@ object SyncEngine {
         access?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return it.access }
         synchronized(tokenLock) {
             access?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return it.access }
-            val refresh = store.account?.refresh ?: throw GoogleException(401, "invalid_grant", "signed out")
+            // A WebDAV server's password is in the same place, and is never Google's to see.
+            val refresh = store.account?.takeIf { it.server.isEmpty() }?.refresh ?: throw GoogleException(401, "invalid_grant", "signed out")
             val fresh = (auth ?: throw GoogleException(401, "invalid_grant", "no client")).refresh(refresh)
             access = fresh
             return fresh.access
@@ -834,11 +898,11 @@ object SyncEngine {
     private fun readQuota(full: Boolean) {
         val now = SystemClock.elapsedRealtime()
         if (!full && quotaRead != 0L && now - quotaRead < QUOTA_EVERY_MS) return
-        val about = runCatching { api.about() }.getOrNull() ?: return
+        val (used, limit) = runCatching { cloud.space() }.getOrNull() ?: return
         quotaRead = now
-        store.driveUsed = about.usage
-        store.driveLimit = about.limit
-        edit { it.copy(driveUsed = about.usage, driveLimit = about.limit) }
+        store.driveUsed = used
+        store.driveLimit = limit
+        edit { it.copy(driveUsed = used, driveLimit = limit) }
     }
 
     private fun holds(tree: LocalTree) = Holds(
@@ -1092,8 +1156,7 @@ object SyncEngine {
         val dir = File(app.noBackupFilesDir, "sync/covers").apply { mkdirs() }
         val file = File(dir, "${d.id}-${d.revision.ifEmpty { d.modified.toString() }}.img")
         if (file.exists()) return runCatching { file.readBytes() }.getOrNull()
-        val link = cloud.thumbnailLink(d.id) ?: return null
-        val bytes = cloud.thumbnail(link) ?: return null
+        val bytes = cloud.cover(d.id) ?: return null
         dir.listFiles()?.filter { it.name.startsWith("${d.id}-") }?.forEach { it.delete() }
         runCatching { file.writeBytes(bytes) }
         return bytes
