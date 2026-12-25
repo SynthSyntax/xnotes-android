@@ -23,7 +23,7 @@ Things that cost time once. One line of what happens, one of what to do.
 - The release build blocks plain http, even to 127.0.0.1. Test against a local server with the debug build.
 - "App storage" is `Android/data/<application id>/files/Notes`. It goes when the app is uninstalled, and another build of
   the app cannot open it. Recommend a folder of the user's own.
-- The first time the app hands Android an update, Android asks to allow installs from it. If the installer closes after that,
-  a second tap on the button carries on.
+- The first time the app hands Android an update, Android asks to allow installs from it, then goes on to
+  the update by itself. If that screen is closed, a second tap on the button brings it back.
 - The simulator keeps `hw.keyboard=no` until `config.ini` says otherwise and it is started with `-no-snapshot-load`.
 - `adb reverse` is lost whenever the simulator restarts.
