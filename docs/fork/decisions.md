@@ -9,6 +9,10 @@ a copy for a note. PDFs among the notes are copied there too, so that one folder
 **The notes page is a file the app uploads, not a program on the server.** Nothing to install or keep running, and it works
 on any WebDAV server that serves files. The previews are drawn in the browser, so imported PDFs get them too.
 
+**Deleting on the page is for good on the server.** The tablet's Trash is the way back, as for a note deleted on another
+tablet; a second trash on the server would have to be emptied, and kept out of sync. Hence the two questions, each listing
+every note, and that only what is on the page can be selected.
+
 **The page has a version apart from the app's.** It is changed more often, and a look should not need a release. The app still
 carries a copy, so a new server gets it without the tool. It was first numbered by the app's build, under which updating a
 tablet could have put an older page back over a newer one.

@@ -55,6 +55,10 @@ class Dav:
         if body is None: return None
         return next((e.text or "" for e in ET.fromstring(body).iter(f"{{{NS}}}of")), "")
 
+    def names(self, folder):
+        body = self.call("PROPFIND", folder, Depth="1")
+        return [urllib.parse.unquote(e.text.rstrip("/").split("/")[-1]) for e in ET.fromstring(body).iter("{DAV:}href")][1:] if body else []
+
     def mark(self, path, **props):
         said = "".join(f"<x:{k}>{v}</x:{k}>" for k, v in props.items())
         body = self.call("PROPPATCH", path, f'<?xml version="1.0"?><propertyupdate xmlns="DAV:" xmlns:x="{NS}"><set><prop>{said}</prop></set></propertyupdate>'.encode())
@@ -102,14 +106,17 @@ RED, BLUE = "0.9 0.1 0.1", "0.1 0.1 0.9"
 
 def seed(dav):
     """Notes as the app leaves them: with a PDF each, one still without, and one whose PDF is behind."""
-    for d in ["xnotes", "xnotes-pdf", "xnotes/Maths", "xnotes-pdf/Maths", "xnotes/Maths/Linear algebra", "xnotes-pdf/Maths/Linear algebra"]: dav.call("MKCOL", d + "/")
+    for d in ["xnotes", "xnotes-pdf"]: dav.call("DELETE", d + "/")
+    for d in ["xnotes", "xnotes-pdf", "xnotes/Maths", "xnotes-pdf/Maths", "xnotes/Maths/Linear algebra", "xnotes-pdf/Maths/Linear algebra", "xnotes/Bin", "xnotes-pdf/Bin"]: dav.call("MKCOL", d + "/")
     for path, pages, md5 in [("Trip to Zürich #1 (50%+) & <b>.xnote", 1, "a"), ("Board.xcanvas", 1, "a"), ("Waiting.xnote", 0, "a"),
-                             ("Maths/Behind.xnote", 3, "old"), ("Maths/Linear algebra/Week 2.xnote", 2, "a"), ("Maths/Linear algebra/Week 10.xnote", 1, "a")]:
+                             ("Maths/Behind.xnote", 3, "old"), ("Maths/Linear algebra/Week 2.xnote", 2, "a"), ("Maths/Linear algebra/Week 10.xnote", 1, "a"),
+                             *[(f"Bin/{n}.xnote", 1, "a") for n in ("One & <i>", "Two", "Three", "Taken", "Stale", "Marked")]]:
         one = str(uuid.uuid4())
         dav.call("PUT", f"xnotes/{path}", path.encode()); dav.mark(f"xnotes/{path}", id=one, md5="a")
         if pages:
             to = "xnotes-pdf/" + path.rsplit(".", 1)[0] + ".pdf"
-            dav.call("PUT", to, pdf(pages, RED)); dav.mark(to, of=f"{one} {md5} 1")
+            # "Marked" was written on after it was made, so its size is not the one it says.
+            dav.call("PUT", to, pdf(pages, RED) + (b"\n%x" if "Marked" in path else b"")); dav.mark(to, of=f"{one} {md5} {len(pdf(pages, RED))}")
 
 
 CHECK = r"""
@@ -123,7 +130,7 @@ async function middle(img) { const c = document.createElement('canvas'); c.width
 addEventListener('error', e => bad.push('error: ' + e.message)); addEventListener('unhandledrejection', e => bad.push('error: ' + e.reason))
 try {
   await until('home lists its notes', () => names() === 'Board|Trip to Zürich #1 (50%+) & <b>|Waiting')
-  await until('home shows its folder with a count', () => $('.chip')?.textContent === 'Maths3 notes')
+  await until('home shows its folder with a count', () => all('.chip').map(e => e.textContent).join() === 'Bin6 notes,Maths3 notes')
   await until('a preview shows the page', async () => { const p = await middle(all('.note').find(e => e.textContent.startsWith('Trip')).querySelector('img')); return p[0] > 180 && p[1] < 90 })
   await until('a note without a PDF says so', () => meta('Waiting').startsWith('PDF on its way') && !all('a.note').some(a => a.textContent.startsWith('Waiting')))
   await until('a canvas says so', () => meta('Board').startsWith('Canvas'))
@@ -139,7 +146,7 @@ try {
   await until('search finds across folders', () => names().startsWith('Trip') && all('.note').length === 1)
   $('#q').value = ''; $('#q').oninput()
   go('#recent')
-  await until('recent shows every note', () => all('.note').length === 6)
+  await until('recent shows every note', () => all('.note').length === 12)
   go('#/Maths'); await until('back in the folder', () => names() === 'Behind')
   $('a.note').click()
   await until('a note opens', () => !$('#reader').hidden && $('#reader iframe').src.includes('/xnotes-pdf/Maths/Behind.pdf') && document.title.startsWith('Behind'))
@@ -149,6 +156,42 @@ try {
   $('#newer').click(); await until('and taken', () => $('#newer').hidden)
   $('#r-back').click()
   await until('back leads to the folder', () => $('#reader').hidden && location.hash === '#/Maths' && names() === 'Behind')
+
+  // Renaming and deleting.
+  const cell = n => all('.cell').find(c => c.querySelector('.name').textContent === n)
+  const press = (t, within = '#ask') => { const b = all(within + ' button').find(b => (b.textContent || b.title) === t); if (!b) throw new Error('no button ' + t); b.click() }
+  const menu = (n, what) => { cell(n).querySelector('.more').click(); press(what, '#menu') }
+  const head = () => $('#ask').open ? $('#ask h3').textContent : '', lines = () => all('#ask li').map(e => e.firstChild.textContent).sort().join('|')
+  const list = async d => (await (await fetch('/__files?' + d)).json()).join('|')
+  go('#/Bin'); await until('the bin folder', () => all('.note').length === 6)
+  const name = async v => { $('#ask input').value = v; press('Rename'); await nap(500) }
+  menu('Two', 'Rename'); await until('rename asks', () => head() === 'Rename note' && $('#ask input').value === 'Two')
+  for (const v of ['', '.hidden', 'a/b', 'a:b', 'TWO', 'taken']) { await name(v); if (!$('#ask').open || !$('#ask .wrong').textContent) bad.push('takes the name ' + v) }
+  await name(' Zwölf #2 50%.xnote ')
+  await until('the renamed note shows', () => !$('#ask').open && cell('Zwölf #2 50%') && !cell('Two'))
+  await until('the note and its PDF are renamed', async () => (await list('Bin')) === 'xnotes-pdf/Bin/Marked.pdf|xnotes-pdf/Bin/One & <i>.pdf|xnotes-pdf/Bin/Stale.pdf|xnotes-pdf/Bin/Taken.pdf|xnotes-pdf/Bin/Three.pdf|xnotes-pdf/Bin/Zwölf #2 50%.pdf|xnotes/Bin/Marked.xnote|xnotes/Bin/One & <i>.xnote|xnotes/Bin/Stale.xnote|xnotes/Bin/Taken.xnote|xnotes/Bin/Three.xnote|xnotes/Bin/Zwölf #2 50%.xnote')
+
+  const before = await list('Bin')
+  menu('Three', 'Delete'); await until('one is asked about', () => head() === 'Delete 1 note?' && lines() === 'Three'); press('Cancel')
+  await nap(200); menu('Three', 'Delete'); await until('and again', () => head() === 'Delete 1 note?'); press('Continue')
+  await until('a second time', () => head() === 'Are you sure? 1 note will be deleted' && lines() === 'Three')
+  if (!all('#ask button')[0].disabled) bad.push('the last button takes a double click')
+  await nap(300); if (!$('#ask').open) bad.push('the second question went away by itself')
+  press('Keep it'); await nap(300)
+  if (await list('Bin') !== before) bad.push('something was deleted without a yes')
+
+  for (const n of ['Three', 'One & <i>', 'Stale', 'Marked']) cell(n).querySelector('.pick').click()
+  await until('the selection is counted', () => $('#picked b').textContent === '4 selected')
+  cell('Taken').querySelector('a').click(); cell('Taken').querySelector('a').click(); await nap(100)
+  if (location.hash !== '#/Bin' || !$('#reader').hidden) bad.push('a click while selecting opens the note')
+  press('Delete', '#picked'); await until('all are counted and listed', () => head() === 'Delete 4 notes?' && lines() === 'Marked|One & <i>|Stale|Three')
+  press('Continue'); await until('twice', () => head() === 'Are you sure? 4 notes will be deleted' && lines() === 'Marked|One & <i>|Stale|Three')
+  await fetch('/__stale'); await nap(1000); press('Delete 4 notes')
+  await until('the one changed meanwhile is kept and named', () => head() === '3 notes deleted, 1 kept' && lines() === 'Stale'); press('OK')
+  await until('the others are gone from the page', () => names().includes('Stale|Taken|Zw') && !cell('Three') && $('#picked').hidden)
+  await until('and from the server, but for the PDF written on', async () => (await list('Bin')) === 'xnotes-pdf/Bin/Marked.pdf|xnotes-pdf/Bin/Stale.pdf|xnotes-pdf/Bin/Taken.pdf|xnotes-pdf/Bin/Zwölf #2 50%.pdf|xnotes/Bin/Stale.xnote|xnotes/Bin/Taken.xnote|xnotes/Bin/Zwölf #2 50%.xnote')
+  if (cell('Marked')?.querySelector('.more')) bad.push('a PDF without its note can be changed')
+  cell('Taken').querySelector('.pick').click(); go('#/'); await nap(300); if (!$('#picked').hidden) bad.push('a selection outlives its folder')
 } catch (e) { bad.push('error: ' + e.message) }
 await fetch('/__result', { method: 'POST', body: JSON.stringify(bad) })
 """
@@ -156,7 +199,7 @@ await fetch('/__result', { method: 'POST', body: JSON.stringify(bad) })
 
 def browse(name, command, dav):
     """Runs CHECK inside the page in one browser, through a proxy that signs in and adds the script. Returns what failed."""
-    done, methods, opened = queue.Queue(), set(), []
+    done, wrote, opened = queue.Queue(), [], []
     target = urllib.parse.urlsplit(dav.url)
 
     class Proxy(http.server.BaseHTTPRequestHandler):
@@ -174,7 +217,12 @@ def browse(name, command, dav):
             if self.path == "/__opened": return self.say(200, b"yes" if opened else b"no")
             if self.path == "/__change":
                 dav.call("PUT", "xnotes-pdf/Maths/Behind.pdf", pdf(4, BLUE)); return self.say(200, b"")
-            if self.path.startswith("/webdav"): methods.add(self.command)
+            if self.path == "/__stale":
+                dav.call("PUT", "xnotes/Bin/Stale.xnote", b"written on since"); return self.say(200, b"")
+            if self.path.startswith("/__files?"):
+                at = urllib.parse.unquote(self.path.split("?")[1])
+                return self.say(200, json.dumps(sorted(f"{top}/{at}/{n}" for top in ("xnotes", "xnotes-pdf") for n in dav.names(f"{top}/{at}/"))).encode())
+            if self.command not in ("GET", "HEAD", "PROPFIND"): wrote.append((self.command, urllib.parse.unquote(self.path)))
             c = http.client.HTTPConnection(target.hostname, target.port, timeout=30)
             c.request(self.command, self.path, body, {**{k: v for k, v in self.headers.items() if k.lower() not in ("host", "accept-encoding")}, "Host": self.headers["Host"], "Authorization": dav.auth})
             r = c.getresponse(); data = r.read()
@@ -183,7 +231,7 @@ def browse(name, command, dav):
             if self.path.endswith("/xnotes-view/"): data = data.replace(b"</body>", b'<script type="module" src="/__check.js"></script></body>')
             self.say(r.status, data, [(k, v) for k, v in r.getheaders() if k.lower() not in ("content-length", "transfer-encoding", "connection", "etag", "last-modified")])
             c.close()
-        do_GET = do_HEAD = do_POST = do_PROPFIND = do_PUT = do_DELETE = do_MOVE = do_PROPPATCH = do_MKCOL = do_COPY = do_LOCK = any
+        do_GET = do_HEAD = do_POST = do_PROPFIND = do_PUT = do_DELETE = do_MOVE = do_PROPPATCH = do_MKCOL = do_COPY = do_LOCK = do_UNLOCK = any
 
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Proxy); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -198,7 +246,12 @@ def browse(name, command, dav):
         try: os.killpg(run.pid, signal.SIGTERM); run.wait(10)
         except (ProcessLookupError, subprocess.TimeoutExpired): pass
         srv.shutdown(); time.sleep(.3); shutil.rmtree(profile, ignore_errors=True)
-    if methods - {"GET", "HEAD", "PROPFIND"}: bad.append(f"the page did more than read: {methods}")
+    # Every change the page asked the server for, and nothing but what was chosen above.
+    changes = sorted((m, p.split("/webdav/", 1)[1]) for m, p in wrote if m not in ("LOCK", "UNLOCK"))
+    chosen = sorted([("MOVE", "xnotes/Bin/Two.xnote"), ("MOVE", "xnotes-pdf/Bin/Two.pdf")] + [("DELETE", f"xnotes/Bin/{n}.xnote") for n in ("Three", "One & <i>", "Marked")]
+                    + [("DELETE", f"xnotes-pdf/Bin/{n}.pdf") for n in ("Three", "One & <i>")])
+    if changes != chosen: bad.append(f"the page changed something else: {sorted(set(changes) ^ set(chosen))}")
+    if sum(m == "LOCK" for m, _ in wrote) != 4 or sum(m == "UNLOCK" for m, _ in wrote) != 1: bad.append("a lock was not taken or given back")
     print(f"   {name}: {'passed' if not bad else 'FAILED: ' + '; '.join(bad)}")
     return bad
 
@@ -217,14 +270,13 @@ def test():
             except OSError: time.sleep(.25)
         bad = []
         dav = Dav(f"http://127.0.0.1:{port}/webdav", "test", "secret")
-        seed(dav)
         if not upload(dav, 2): bad.append("the page was not uploaded")
         if upload(dav, 2) or upload(dav, 1): bad.append("an older page replaced a newer one")
         if not upload(dav, 3): bad.append("a newer page was not uploaded")
         for name, (found, args) in browsers.items():
             exe = next(filter(None, map(shutil.which, found)), None)
             if not exe: stop(f"{name} is not installed, so the page cannot be tried in it")
-            dav.call("PUT", "xnotes-pdf/Maths/Behind.pdf", pdf(3, RED))
+            seed(dav)
             bad += browse(name, [exe, *args], dav)
         kept = dav.call("GET", "xnotes/Maths/Behind.xnote")
         if kept != b"Maths/Behind.xnote": bad.append("a note was changed")

@@ -16,6 +16,7 @@ Things that cost time once. One line of what happens, one of what to do.
 
 - Tapping Pen while it is the tool opens its options, and the next stroke only closes them. A new canvas starts on Pan.
 - Puppeteer's `authenticate` leaves Firefox's PDF viewer empty. Test the notes page through a proxy that adds the login.
+- A `<dialog>`'s `close` event comes after the next dialog can already be open. Answer from the buttons and `cancel` instead.
 - The connect dialog moves when the keyboard opens: go from field to field with `input keyevent 61` (Tab), not taps.
 
 ## WebDAV on Apache

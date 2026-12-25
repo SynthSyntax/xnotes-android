@@ -61,6 +61,11 @@ previews and the browser's own viewer shows an opened note. It has a version of 
 number, kept on the server in the page's `of` property. `tools/page.py publish` uploads it directly. `NotesPage` puts the
 app's copy in `xnotes-view` where there is none or an older one, before the PDF copies are made.
 
+Rename and Delete keep to the rules of `WebDavCloud`: the note is looked at, locked, seen to have the id and ETag it was
+shown with, and then deleted; a rename is a `MOVE` that never overwrites. The PDF follows if it is still as it was made. No
+message goes to the tablet: its next pass sees a deletion, and moves its copy to Trash, or the same content at another name,
+and renames its own. A PDF whose note cannot be seen offers neither.
+
 Page and app meet in three things only: the folder names, the `of` property, and `id` and `md5` on the notes. Change one of
 those in both, and keep the page able to read what the last released app writes.
 

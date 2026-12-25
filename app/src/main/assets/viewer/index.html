@@ -7,15 +7,15 @@
 <meta name="robots" content="noindex">
 <title>xnotes</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d0406f' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E">
-<!-- Put here by xnotes, which replaces it when it has a newer one. It only reads: nothing on this page changes a file. -->
+<!-- Put here by xnotes, which replaces it when it has a newer one. It reads; only Rename and Delete change files. -->
 <style>
 :root {
   color-scheme: light;
-  --bg: #f3f1f3; --panel: #fff; --paper: #fff; --border: #dcd6da; --text: #1d1b1e; --dim: #6f686d; --accent: #b92b5b; --tint: #fbe3ea; --hover: #ebe6e9; --shadow: 0 1px 3px #0000001a;
+  --bg: #f3f1f3; --panel: #fff; --paper: #fff; --border: #dcd6da; --text: #1d1b1e; --dim: #6f686d; --accent: #b92b5b; --tint: #fbe3ea; --hover: #ebe6e9; --shadow: 0 1px 3px #0000001a; --danger: #ba1a1a; --on-danger: #fff;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e0c0f; --panel: #151317; --paper: #1d1a1f; --border: #3a343b; --text: #e9e1e6; --dim: #a1979e; --accent: #ffb0c8; --tint: #5b2239; --hover: #252128; --shadow: 0 1px 4px #0008;
+  --bg: #0e0c0f; --panel: #151317; --paper: #1d1a1f; --border: #3a343b; --text: #e9e1e6; --dim: #a1979e; --accent: #ffb0c8; --tint: #5b2239; --hover: #252128; --shadow: 0 1px 4px #0008; --danger: #ffb4ab; --on-danger: #690005;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -102,6 +102,50 @@ a.note:hover .sheet { transform: translateY(-3px); border-color: var(--accent); 
 .list .none svg { width: 18px; height: 18px; }
 .list .meta { justify-content: flex-start; margin: 0; }
 
+.cell { position: relative; min-width: 0; }
+.cell .more, .cell .pick { position: absolute; z-index: 1; width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; color: var(--dim); opacity: 0; }
+.cell .more { right: 0; bottom: 4px; background: var(--bg); }
+.cell .more:hover { background: var(--hover); color: var(--text); }
+.cell .pick { left: 0; top: 0; }
+.cell .pick i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--dim); background: var(--panel); display: grid; place-items: center; }
+.cell .pick svg { width: 14px; height: 14px; stroke-width: 3; color: var(--panel); }
+.cell.picked .pick i { background: var(--accent); border-color: var(--accent); }
+.cell.picked .sheet { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cell:hover .more, .cell:hover .pick, .cell:focus-within .more, .cell:focus-within .pick, .picking .pick { opacity: 1; }
+.picking .more { visibility: hidden; }
+.picking .note { cursor: pointer; }
+@media (hover: none) { .cell .more, .cell .pick { opacity: 1; } }
+.list .cell { padding: 0 40px 0 36px; }
+.list .cell .more { top: 50%; bottom: auto; margin-top: -17px; }
+.list .cell .pick { top: 50%; margin-top: -17px; }
+
+#menu { position: fixed; z-index: 8; min-width: 170px; padding: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 6px 24px #0003; }
+#menu button { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; }
+#menu button:hover, #menu button:focus-visible { background: var(--hover); }
+#menu svg { width: 18px; height: 18px; }
+.danger { color: var(--danger); }
+#picked { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 8px 0 20px; background: var(--panel); border: 1px solid var(--border); border-radius: 26px; box-shadow: 0 6px 24px #0003; white-space: nowrap; }
+#picked b { font-weight: 500; margin-right: 10px; }
+.btn { height: 38px; padding: 0 16px; border-radius: 19px; font-weight: 500; }
+.btn:hover { background: var(--hover); }
+.btn.kill { background: var(--danger); color: var(--on-danger); }
+.btn.main { background: var(--accent); color: var(--panel); }
+.btn:disabled { opacity: .4; cursor: default; }
+dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--border); border-radius: 20px; background: var(--panel); color: var(--text); box-shadow: 0 12px 48px #0005; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #0007; }
+dialog h3 { margin: 0; padding: 22px 24px 8px; font-size: 18px; font-weight: 500; overflow-wrap: anywhere; }
+dialog p { margin: 0; padding: 4px 24px 8px; color: var(--dim); }
+dialog ul { list-style: none; margin: 8px 24px; padding: 4px 0; overflow-y: auto; min-height: 60px; border: 1px solid var(--border); border-radius: 10px; }
+dialog li { padding: 7px 14px; overflow-wrap: anywhere; }
+dialog li small { display: block; color: var(--dim); }
+dialog input { margin: 10px 24px 4px; height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); outline: 0; }
+dialog input:focus { border-color: var(--accent); }
+dialog .wrong { color: var(--danger); min-height: 28px; }
+dialog .ends { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 20px; }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 9; background: var(--text); color: var(--bg); padding: 11px 20px; border-radius: 10px; }
+.picking #toast { bottom: 90px; }
+
 #empty { text-align: center; color: var(--dim); padding: 16vh 20px 0; }
 #empty svg { width: 44px; height: 44px; stroke-width: 1.2; }
 #empty p { margin: 12px auto; max-width: 380px; }
@@ -157,6 +201,10 @@ a.note:hover .sheet { transform: translateY(-3px); border-color: var(--accent); 
   <div id="notes"></div>
   <div id="empty" hidden></div>
 </main>
+<div id="menu" role="menu" hidden></div>
+<div id="picked" role="toolbar" aria-label="Selected notes" hidden></div>
+<dialog id="ask"></dialog>
+<div id="toast" role="status" hidden></div>
 <section id="reader" aria-label="Note" hidden>
   <div id="bar">
     <button class="round" id="r-back" aria-label="Back to notes" title="Back to notes"></button>
@@ -192,6 +240,9 @@ const ICONS = {
   canvas: ['M3 3h18v18H3Z', 'M3 9h18', 'M3 15h18', 'M9 3v18', 'M15 3v18'],
   pdf: ['M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', 'M14 2v4a2 2 0 0 0 2 2h4', 'M10 9H8', 'M16 13H8', 'M16 17H8'],
   save: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
+  more: ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'],
+  check: ['M20 6 9 17l-5-5'], close: ['M18 6 6 18', 'M6 6l12 12'],
+  trash: ['M3 6h18', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', 'M10 11v6', 'M14 11v6'],
   tab: ['M15 3h6v6', 'M21 3l-9 9', 'M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5'],
   auto: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M12 3v18', 'M12 7.5h4.5', 'M12 12h6', 'M12 16.5h4.5'],
   light: ['M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 'M12 2v2', 'M12 20v2', 'M4.9 4.9l1.4 1.4', 'M17.7 17.7l1.4 1.4', 'M2 12h2', 'M20 12h2', 'M4.9 19.1l1.4-1.4', 'M17.7 6.3l1.4-1.4'],
@@ -227,24 +278,24 @@ const keep = {
 
 class Refused extends Error {}
 
-async function list(folder) {
+async function list(folder, depth = '1') {
   const r = await fetch(folder, {
-    method: 'PROPFIND', headers: { Depth: '1', 'Content-Type': 'application/xml' }, cache: 'no-store',
+    method: 'PROPFIND', headers: { Depth: depth, 'Content-Type': 'application/xml' }, cache: 'no-store',
     body: `<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:x="${NS}"><prop><resourcetype/><getetag/><getcontentlength/><getlastmodified/><x:id/><x:md5/><x:of/></prop></propfind>`,
   })
-  if (r.status === 404) return []
+  if (r.status === 404) return depth === '0' ? null : []
   if (r.status !== 207) throw new Refused(`HTTP ${r.status}`)
   const xml = new DOMParser().parseFromString(await r.text(), 'application/xml')
   const out = []
   for (const res of xml.getElementsByTagNameNS('DAV:', 'response')) {
     const at = new URL(res.getElementsByTagNameNS('DAV:', 'href')[0].textContent.trim(), folder)
-    if (at.pathname.replace(/\/$/, '') === folder.pathname.replace(/\/$/, '')) continue
+    if (depth !== '0' && at.pathname.replace(/\/$/, '') === folder.pathname.replace(/\/$/, '')) continue
     const say = (ns, name) => res.getElementsByTagNameNS(ns, name)[0]?.textContent.trim() ?? ''
     out.push({
       at, name: decodeURIComponent(at.pathname.replace(/\/$/, '').split('/').pop()),
       folder: res.getElementsByTagNameNS('DAV:', 'collection').length > 0,
       // Apache calls the tag of a file just written weak, and the same tag strong a moment later.
-      etag: say('DAV:', 'getetag').replace(/^W\//, ''), modified: Date.parse(say('DAV:', 'getlastmodified')) || 0,
+      etag: say('DAV:', 'getetag').replace(/^W\//, ''), size: Number(say('DAV:', 'getcontentlength')), modified: Date.parse(say('DAV:', 'getlastmodified')) || 0,
       id: say(NS, 'id'), md5: say(NS, 'md5'), of: say(NS, 'of'),
     })
   }
@@ -273,24 +324,26 @@ let notes = [], folders = [], seen = '', trouble = '', ready = false
 
 /** Reads the PDFs, and beside them the notes they are of, which know when they were written and what they are. */
 async function read() {
-  const [pdfs, own] = await Promise.all([walk(ROOT), walk(NOTES).catch(() => ({ files: [], folders: [] }))])
-  const sources = new Map(own.files.filter(f => f.id).map(f => [f.id, f]))
+  const [pdfs, own] = await Promise.all([walk(ROOT), walk(NOTES).catch(() => null)])
+  const sources = new Map((own?.files ?? []).filter(f => f.id).map(f => [f.id, f]))
   const found = []
   for (const f of pdfs.files) {
     if (!/\.pdf$/i.test(f.name)) continue
     const [id, md5] = f.of.split(' ')
     const s = sources.get(id)
     if (s) sources.delete(id)
-    found.push({ path: f.path, name: (s?.name ?? f.name).replace(/\.\w+$/, ''), etag: f.etag, modified: s?.modified || f.modified, kind: kindOf(s?.name), late: !!s && s.md5 !== md5 })
+    // A PDF of a note that cannot be seen is only shown: changing it alone would be undone, or hide that the note is still there.
+    found.push({ src: s && part(s), pdf: part(f), fixed: !own || (!s && f.of !== ''), path: f.path, name: (s?.name ?? f.name).replace(/\.\w+$/, ''), etag: f.etag, modified: s?.modified || f.modified, kind: kindOf(s?.name), late: !!s && s.md5 !== md5 })
   }
   // A note whose PDF is still to be made shows as such, rather than seeming lost.
-  for (const s of sources.values()) if (/\.(xnote|xcanvas|pdf)$/i.test(s.name)) found.push({ path: s.path, name: s.name.replace(/\.\w+$/, ''), etag: '', modified: s.modified, kind: kindOf(s.name), waits: true })
-  const dirs = new Set([...pdfs.folders, ...own.folders])
+  for (const s of sources.values()) if (/\.(xnote|xcanvas|pdf)$/i.test(s.name)) found.push({ src: part(s), path: s.path, name: s.name.replace(/\.\w+$/, ''), etag: '', modified: s.modified, kind: kindOf(s.name), waits: true })
+  const dirs = new Set([...pdfs.folders, ...(own?.folders ?? [])])
   const now = JSON.stringify([found, [...dirs]])
   if (now === seen && ready) return false
   seen = now; notes = found; folders = [...dirs].sort(byName); ready = true
   return true
 }
+const part = f => ({ url: f.at.href, name: f.name, etag: f.etag, id: f.id, of: f.of })
 const kindOf = name => /\.xnote$/i.test(name ?? '') ? 'note' : /\.xcanvas$/i.test(name ?? '') ? 'canvas' : 'pdf'
 
 let checking = false
@@ -429,7 +482,17 @@ function card(n, showFolder) {
   const name = el('div', 'name cut', n.name)
   name.title = n.name
   const c = el(n.waits ? 'div' : 'a', 'note', el('div', 'shelf', sheet), name, meta)
-  if (n.waits) return c
+  const cell = el('div', 'cell', c)
+  if (!n.fixed) {
+    const pick = el('button', 'pick', el('i', '', icon('check'))), more = el('button', 'more', icon('more'))
+    pick.setAttribute('aria-label', `Select ${n.name}`); more.setAttribute('aria-label', `More for ${n.name}`)
+    pick.onclick = () => toggle(n)
+    more.onclick = e => { e.stopPropagation(); openMenu(n, more) }
+    cell.append(pick, more)
+  }
+  cell.note = n
+  c.onclick = e => { if (picked.size) { e.preventDefault(); if (!n.fixed) toggle(n) } }
+  if (n.waits) return cell
   c.href = link(n.path)
   c.load = async () => {
     const p = await preview(n)
@@ -443,7 +506,7 @@ function card(n, showFolder) {
     tell(p.pages)
   }
   near.observe(c)
-  return c
+  return cell
 }
 
 function drawTree(at) {
@@ -516,6 +579,10 @@ function draw() {
     return g ? [el('div', 'group', g, el('i', '', String(of.length))), body] : [body]
   }))
 
+  // Only what is on the page can be selected, so nothing out of sight is ever deleted.
+  for (const k of picked) if (!shown.some(n => keyed(n) === k)) picked.delete(k)
+  drawPicked()
+
   const empty = !shown.length && !inner.length
   $('empty').hidden = !empty
   if (empty) $('empty').replaceChildren(icon(trouble ? 'auto' : words.length ? 'search' : 'folder'), el('p', '',
@@ -563,6 +630,199 @@ if (navigator.pdfViewerEnabled === false) document.addEventListener('click', e =
   if (n) { e.preventDefault(); location.href = `${url(n.path)}?v=${encodeURIComponent(n.etag)}` }
 })
 
+// --- renaming and deleting ---
+
+// Done as the app does it: a note is locked, seen to be still the one shown here, and only then changed. The tablet finds
+// the change when it next syncs, and follows: a deleted note goes to its Trash, and one written on since is asked about.
+
+const picked = new Set(), keyed = n => (n.src ?? n.pdf).url
+class Kept extends Error {}
+
+function toggle(n) { const k = keyed(n); picked.has(k) ? picked.delete(k) : picked.add(k); drawPicked() }
+function drawPicked() {
+  document.body.classList.toggle('picking', picked.size > 0)
+  for (const c of document.querySelectorAll('.cell')) {
+    const on = picked.has(keyed(c.note))
+    c.classList.toggle('picked', on); c.querySelector('.pick')?.setAttribute('aria-pressed', on)
+  }
+  $('picked').hidden = !picked.size
+  if (!picked.size) return
+  const can = shown.filter(n => !n.fixed), every = picked.size === can.length
+  $('picked').replaceChildren(el('b', '', `${picked.size} selected`),
+    button(every ? 'Select none' : 'Select all', 'btn', () => { picked.clear(); if (!every) for (const n of can) picked.add(keyed(n)); drawPicked() }),
+    button('Delete', 'btn danger', () => remove(shown.filter(n => picked.has(keyed(n))))),
+    button(icon('close'), 'round', () => { picked.clear(); drawPicked() }, 'Clear selection'))
+}
+function button(inside, cls, f, said) {
+  const b = el('button', cls, inside)
+  b.type = 'button'; b.onclick = f
+  if (said) { b.title = said; b.setAttribute('aria-label', said) }
+  return b
+}
+
+function openMenu(n, by) {
+  const item = (name, said, cls, f) => { const b = button(icon(name), cls, () => { closeMenu(); f() }); b.append(said); b.setAttribute('role', 'menuitem'); return b }
+  $('menu').replaceChildren(item('note', 'Rename', '', () => rename(n)), item('check', 'Select', '', () => toggle(n)), item('trash', 'Delete', 'danger', () => remove([n])))
+  $('menu').hidden = false
+  const at = by.getBoundingClientRect(), m = $('menu').getBoundingClientRect()
+  $('menu').style.left = `${Math.max(8, Math.min(at.right - m.width, innerWidth - m.width - 8))}px`
+  $('menu').style.top = `${at.bottom + m.height + 8 > innerHeight ? at.top - m.height - 4 : at.bottom + 4}px`
+  $('menu').firstChild.focus()
+}
+function closeMenu() { $('menu').hidden = true }
+addEventListener('click', closeMenu)
+$('main').addEventListener('scroll', closeMenu)
+
+let toastEnds
+function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastEnds); toastEnds = setTimeout(() => { $('toast').hidden = true }, 5000) }
+
+/** Shows a dialog and waits for its answer: what the button pressed gives, or null when it is dismissed. */
+function dialog(title, inside, buttons) {
+  const d = $('ask')
+  return new Promise(done => {
+    const end = v => { if (d.open) d.close(); done(v) }
+    const row = el('div', 'ends', ...buttons.map(b => button(b.text, `btn ${b.cls ?? ''}`, () => end(b.gives))))
+    const head = el('h3', '', title)
+    head.id = 'ask-title'; d.setAttribute('aria-labelledby', 'ask-title')
+    d.replaceChildren(head, ...inside, row)
+    // Not the close event: it comes late, when the next dialog may already be up.
+    d.oncancel = e => { e.preventDefault(); end(null) }
+    if (!d.open) d.showModal()
+    const first = buttons.findIndex(b => b.first)
+    if (first >= 0) row.children[first].focus()
+    // A second click meant for the dialog before must not land on this one's button.
+    for (const [i, b] of buttons.entries()) if (b.slow) { row.children[i].disabled = true; setTimeout(() => { row.children[i].disabled = false }, 900) }
+  })
+}
+const listed = (of, said) => el('ul', '', ...of.map(n => el('li', '', n.name, el('small', '', said(n)))))
+const placed = n => [parent(n.path) || 'Home', when(n.modified)].join(' · ')
+
+async function remove(some) {
+  if (!some.length) return
+  const many = count(some.length, 'note'), them = some.length === 1 ? 'it' : 'them', only = some.filter(n => !n.src).length
+  const first = await dialog(`Delete ${many}?`, [
+    el('p', '', `${some.length === 1 ? 'This note is' : `These ${some.length} notes are`} deleted from your server. The tablet moves its own ${some.length === 1 ? 'copy' : 'copies'} to Trash when it next syncs.`),
+    ...(only ? [el('p', 'danger', `${only === some.length ? (only === 1 ? 'It is a PDF' : 'They are PDFs') : `${only} of them ${only === 1 ? 'is a PDF' : 'are PDFs'}`} kept only here, not on the tablet, and cannot be brought back.`)] : []),
+    listed(some, placed),
+  ], [{ text: 'Cancel', gives: false, first: true }, { text: 'Continue', gives: true, cls: 'danger' }])
+  if (!first) return
+  const second = await dialog(`Are you sure? ${many} will be deleted`, [
+    el('p', '', `Last check. After this, the only way to get ${them} back is the tablet's Trash.`), listed(some, placed),
+  ], [{ text: `Delete ${many}`, gives: true, cls: 'kill', slow: true }, { text: `Keep ${them}`, gives: false, first: true }])
+  if (!second) return
+  const kept = await work(some, 'Deleting', removeOne)
+  picked.clear()
+  await again()
+  const gone = some.length - kept.length
+  if (!kept.length) toast(`${many} deleted`)
+  else await dialog(gone ? `${count(gone, 'note')} deleted, ${kept.length} kept` : `${count(kept.length, 'note')} not deleted`, [listed(kept.map(k => k.n), n => kept.find(k => k.n === n).why)], [{ text: 'OK', gives: true, first: true }])
+}
+
+/** Does [f] to each of [some], one after the other, and gives back those it could not be done to. */
+async function work(some, doing, f) {
+  const d = $('ask'), left = [], head = el('h3'), hold = e => e.preventDefault(), stay = e => e.preventDefault()
+  d.oncancel = null; d.replaceChildren(head, el('p', '', 'Keep this page open.'))
+  if (!d.open) d.showModal()
+  d.addEventListener('cancel', hold); addEventListener('beforeunload', stay)
+  try {
+    for (const [i, n] of some.entries()) {
+      head.textContent = some.length > 1 ? `${doing} ${i + 1} of ${some.length}…` : `${doing}…`
+      try { await f(n) } catch (e) { left.push({ n, why: e instanceof Kept ? e.message : e instanceof Refused ? `The server refused (${e.message}).` : 'The server could not be reached.' }) }
+    }
+  } finally { d.removeEventListener('cancel', hold); removeEventListener('beforeunload', stay); d.close() }
+  return left
+}
+
+async function send(method, to, headers, ok, body) {
+  const r = await fetch(to, { method, headers, body, cache: 'no-store' })
+  if (r.status === 423) throw new Kept('It is being synced right now. Try again in a minute.')
+  if (!ok.includes(r.status)) throw new Refused(`HTTP ${r.status}`)
+  return r
+}
+const one = async at => (await list(new URL(at), '0'))?.[0]
+/** Whether the PDF [p] is still the copy shown and as it was made; one written on is left for the app to set aside. */
+const plain = (e, p) => e && e.of === p.of && Number(e.of.split(' ')[2]) === e.size
+
+async function removeOne(n) {
+  const at = n.src ?? n.pdf
+  // Looked at before it is locked, as a lock on nothing makes an empty file.
+  if (await one(at.url)) {
+    const r = await send('LOCK', at.url, { Depth: '0', Timeout: 'Second-60', 'Content-Type': 'application/xml' }, [200, 201],
+      '<?xml version="1.0" encoding="utf-8"?><lockinfo xmlns="DAV:"><lockscope><exclusive/></lockscope><locktype><write/></locktype><owner>xnotes page</owner></lockinfo>')
+    const token = r.headers.get('Lock-Token')
+    let gone = false
+    try {
+      const now = await one(at.url)
+      if (!now || now.etag !== at.etag || now.id !== at.id) throw new Kept('It was changed after this page showed it, so it was kept. Look at it again first.')
+      await send('DELETE', at.url, { If: `<${at.url}> (${token})` }, [200, 204])
+      gone = true
+    } finally { if (!gone) await fetch(at.url, { method: 'UNLOCK', headers: { 'Lock-Token': token } }).catch(() => {}) }
+  }
+  // The note is gone by now. If its PDF cannot follow, the tablet removes it.
+  if (n.src && n.pdf) try { if (plain(await one(n.pdf.url), n.pdf)) await send('DELETE', n.pdf.url, {}, [200, 204, 404]) } catch { /* As said. */ }
+}
+
+/** What is wrong with [stem] as a note's name, or nothing. */
+function wrongName(stem) {
+  if (!stem) return 'Type a name.'
+  if (stem.startsWith('.')) return 'A name cannot start with a dot.'
+  const bad = stem.match(/[\\/:*?"<>|\u0000-\u001f\u007f]/)
+  if (bad) return `A name cannot contain ${bad[0] < ' ' || bad[0] === '\u007f' ? 'that character' : bad[0]}`
+  if (new TextEncoder().encode(stem).length > 200) return 'That name is too long.'
+}
+
+async function rename(n) {
+  const at = n.src ?? n.pdf, ext = at.name.slice(n.name.length)
+  const input = el('input'), wrong = el('p', 'wrong')
+  input.value = n.name; input.maxLength = 200; input.autocomplete = 'off'
+  input.setAttribute('aria-label', 'New name'); wrong.setAttribute('role', 'alert')
+  const d = $('ask'), head = el('h3', '', 'Rename note'), ok = button('Rename', 'btn main', go), no = button('Cancel', 'btn', () => d.close())
+  let busy = false
+  async function go() {
+    if (busy) return
+    let stem = input.value.normalize('NFC').trim()
+    if (stem.toLowerCase().endsWith(ext.toLowerCase())) stem = stem.slice(0, -ext.length).trim()
+    if (stem === n.name) return d.close()
+    const bad = wrongName(stem) ?? (stem.toLowerCase() === n.name.toLowerCase() ? 'xnotes takes that for the same name. Change more than capitals.' : undefined)
+    if (bad) { wrong.textContent = bad; return }
+    busy = ok.disabled = no.disabled = true; wrong.textContent = ''
+    try {
+      await renameOne(n, stem, ext)
+      busy = false; d.close(); picked.clear(); toast(`Renamed to ${stem}`)
+      await again()
+    } catch (e) {
+      busy = ok.disabled = no.disabled = false
+      wrong.textContent = e instanceof Kept ? e.message : e instanceof Refused ? `The server refused (${e.message}).` : 'The server could not be reached.'
+    }
+  }
+  input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go() } }
+  input.oninput = () => { wrong.textContent = '' }
+  d.oncancel = e => { if (busy) e.preventDefault() }
+  head.id = 'ask-title'; d.setAttribute('aria-labelledby', 'ask-title')
+  d.replaceChildren(head, input, wrong, el('div', 'ends', no, ok))
+  d.showModal(); input.select()
+}
+
+async function renameOne(n, stem, ext) {
+  const at = n.src ?? n.pdf, taken = () => new Kept('There is already a note with that name here.')
+  const beside = async (of, name) => (await list(new URL('./', of))).some(e => e.name.toLowerCase() === name.toLowerCase())
+  const to = (of, name) => ({ Destination: new URL(encodeURIComponent(name), new URL('./', of)).href, Overwrite: 'F' })
+  const now = await one(at.url)
+  if (!now || now.id !== at.id) throw new Kept('This note has been moved or deleted since this page showed it.')
+  if (await beside(at.url, stem + ext)) throw taken()
+  const r = await fetch(at.url, { method: 'MOVE', headers: to(at.url, stem + ext) })
+  if (r.status === 412) throw taken()
+  if (r.status === 423) throw new Kept('It is being synced right now. Try again in a minute.')
+  if (r.status !== 201 && r.status !== 204) throw new Refused(`HTTP ${r.status}`)
+  // The PDF follows where its name is free. Otherwise the tablet gives it another, as when two notes share one.
+  if (n.src && n.pdf) try {
+    if (plain(await one(n.pdf.url), n.pdf) && !await beside(n.pdf.url, stem + '.pdf')) await fetch(n.pdf.url, { method: 'MOVE', headers: to(n.pdf.url, stem + '.pdf') })
+  } catch { /* As said. */ }
+}
+
+/** Reads the folders again now, waiting for a look already under way, which may have begun before the change. */
+async function again() { while (checking) await new Promise(r => setTimeout(r, 50)); await check() }
+
 // --- controls ---
 
 const system = matchMedia('(prefers-color-scheme: dark)')
@@ -594,11 +854,15 @@ $('burger').onclick = () => document.body.classList.add('menu')
 $('veil').onclick = () => document.body.classList.remove('menu')
 addEventListener('hashchange', () => {
   document.body.classList.remove('menu')
+  picked.clear(); closeMenu()
   if (!place().note && $('reader').hidden) { $('q').value = ''; $('main').scrollTop = 0 }
   draw()
 })
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('reader').hidden) $('r-back').click()
+  if ($('ask').open) return
+  if (e.key === 'Escape' && !$('menu').hidden) closeMenu()
+  else if (e.key === 'Escape' && picked.size) { picked.clear(); drawPicked() }
+  else if (e.key === 'Escape' && !$('reader').hidden) $('r-back').click()
   else if (e.key === 'Escape') { $('q').value = ''; draw() }
   else if (e.key === '/' && document.activeElement !== $('q') && $('reader').hidden) { e.preventDefault(); $('q').focus() }
 })
