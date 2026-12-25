@@ -1,3 +1,9 @@
+> **This is xnotes DAV, an unofficial fork of [xnotes](https://github.com/shardulvs/xnotes-android)** by shardulvs. It adds
+> sync with a WebDAV server of your own, and an "Update app" button on the About page. It installs beside the original app.
+> The [releases here](https://github.com/SynthSyntax/xnotes-android/releases) are this fork's; everything below describes the original.
+>
+> To release: `tools/release.sh 0.9.14-dav2 "What changed"`, or with `--dry-run` first to only build and test.
+
 <p align="center">
   <img src="docs/readme-banner.png" width="100%" alt="xnotes: a handwriting-first notebook for Android" />
 </p>

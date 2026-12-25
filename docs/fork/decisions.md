@@ -1,0 +1,19 @@
+# Decisions
+
+Newest first. Add one when a choice was made between real alternatives; say what was turned down and why.
+
+**Updates by a button, from GitHub releases.** Turned down: sending APKs by hand (too much work), Obtainium (a second app
+to install and keep), the Play Store (account, fee and review for a personal app), and a folder on the user's own server
+(built, then dropped: the code is on GitHub anyway, and GitHub works without a VPN). It only looks when tapped.
+
+**Releases are built and signed on the developer's computer,** not by GitHub Actions, so the signing key never leaves it.
+
+**An application id of its own.** The fork cannot be signed with the original's key, so it could never update it in place.
+
+**Locks rather than `If-Match`.** Apache gives weak ETags for about a second after a write, and `If-Match` then fails.
+
+**WebDAV on a server the user has.** Turned down: Syncthing (both devices have to be on at once) and Google Drive.
+
+**OkHttp.** Android's `HttpURLConnection` refuses methods such as `PROPFIND` and `LOCK`.
+
+**https only,** except to the device itself for tests: the password goes along with every request.
