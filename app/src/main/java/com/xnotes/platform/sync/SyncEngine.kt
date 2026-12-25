@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
 import com.xnotes.R
 import com.xnotes.core.sync.ActivityLog
 import com.xnotes.core.sync.Answer
@@ -362,7 +363,9 @@ object SyncEngine {
     private fun cloudFor(a: SyncStore.Account?): CloudService {
         val url = a?.server?.let(WebDavCloud::address) ?: return DriveCloud(api, store)
         val dav = WebDavClient(url, a.name, a.refresh)
-        return WebDavCloud(dav, { store.appFolder }, { store.appFolder = it }, pdfs = PdfCopies(dav, File(app.noBackupFilesDir, "sync/copies")))
+        val work = File(app.noBackupFilesDir, "sync/copies")
+        val page = NotesPage(dav, work, PackageInfoCompat.getLongVersionCode(app.packageManager.getPackageInfo(app.packageName, 0))) { app.assets.open("${NotesPage.ASSETS}/$it") }
+        return WebDavCloud(dav, { store.appFolder }, { store.appFolder = it }, pdfs = PdfCopies(dav, work), page = page)
     }
 
     /** Works with [next] from here on: the pass runner is made again over it, and what still runs on the old one stops. */

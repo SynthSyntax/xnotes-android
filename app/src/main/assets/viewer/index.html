@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>xnotes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d0406f' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E">
+<!-- Put here by xnotes, which replaces it when it has a newer one. It only reads: nothing on this page changes a file. -->
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f1f3; --panel: #fff; --paper: #fff; --border: #dcd6da; --text: #1d1b1e; --dim: #6f686d; --accent: #b92b5b; --tint: #fbe3ea; --hover: #ebe6e9; --shadow: 0 1px 3px #0000001a;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e0c0f; --panel: #151317; --paper: #1d1a1f; --border: #3a343b; --text: #e9e1e6; --dim: #a1979e; --accent: #ffb0c8; --tint: #5b2239; --hover: #252128; --shadow: 0 1px 4px #0008;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; background: var(--bg); color: var(--text); font: 14px/1.4 Roboto, "Inter", "Noto Sans", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+[hidden] { display: none !important; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+#side { width: 250px; flex: none; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 18px 10px 12px; overflow-y: auto; }
+#side h1 { font-size: 19px; margin: 0 0 16px; padding: 0 12px; letter-spacing: .2px; }
+.nav { display: flex; align-items: center; gap: 12px; width: 100%; height: 42px; padding: 0 12px; border-radius: 21px; text-align: left; }
+.nav svg { color: var(--accent); }
+.nav:hover { background: var(--hover); }
+.nav.on { background: var(--tint); }
+#side h2 { font-size: 12px; font-weight: 500; color: var(--dim); margin: 18px 12px 6px; }
+.branch { display: flex; align-items: center; height: 34px; border-radius: 17px; padding-right: 10px; }
+.branch:hover { background: var(--hover); }
+.branch.on { background: var(--tint); }
+.branch a { display: flex; align-items: center; gap: 9px; flex: 1; height: 100%; }
+.branch a svg { width: 17px; height: 17px; color: var(--dim); }
+.branch.on a svg { color: var(--accent); }
+.twist { width: 26px; height: 34px; display: grid; place-items: center; color: var(--dim); flex: none; }
+.twist svg { width: 14px; height: 14px; transition: transform .12s; }
+.twist.open svg { transform: rotate(90deg); }
+#foot { margin-top: auto; padding: 14px 12px 0; font-size: 12px; color: var(--dim); }
+
+#main { flex: 1; min-width: 0; overflow-y: auto; padding: 0 26px 60px; }
+#top { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 16px 0 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#crumbs { display: flex; align-items: center; flex: 1 1 200px; min-width: 0; font-size: 16px; }
+#crumbs a, #crumbs span { padding: 6px 8px; border-radius: 8px; }
+#crumbs a { color: var(--dim); }
+#crumbs a:hover { background: var(--hover); color: var(--text); }
+#crumbs > svg { width: 14px; height: 14px; color: var(--dim); }
+.box { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.box svg { width: 17px; height: 17px; color: var(--dim); }
+.box:not(.set):focus-within { border-color: var(--accent); }
+#q { border: 0; outline: 0; background: none; width: 200px; }
+#sort { border: 0; outline: 0; background: transparent; cursor: pointer; }
+#sort option { background: var(--panel); color: var(--text); }
+.set { padding: 0; gap: 0; overflow: hidden; }
+.set button, .round { width: 40px; height: 100%; display: grid; place-items: center; }
+.set button:hover, .round:hover { background: var(--hover); }
+.set button.on { background: var(--tint); }
+.set button.on svg { color: var(--accent); }
+.round { height: 38px; border-radius: 10px; }
+#burger { display: none; }
+
+#notes { padding-top: 6px; }
+#folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 6px 0 18px; }
+.chip { display: flex; align-items: center; gap: 11px; height: 60px; padding: 0 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.chip:hover { border-color: var(--accent); }
+.chip svg { color: var(--accent); }
+.chip small, .meta { color: var(--dim); font-size: 12px; }
+.chip small { display: block; }
+.group { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; font-weight: 500; }
+.group i { font-style: normal; font-weight: 400; color: var(--dim); font-size: 13px; }
+.group::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 26px 22px; }
+.note { display: block; min-width: 0; text-align: center; }
+.shelf { height: 232px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 10px; }
+.sheet { position: relative; background: var(--paper); border: 1px solid var(--border); border-radius: 3px; box-shadow: var(--shadow); transition: transform .12s, border-color .12s; }
+.sheet img { display: block; width: 100%; height: 100%; border-radius: 2px; }
+.sheet.p2::before, .sheet.p9::after { content: ""; position: absolute; inset: 0; background: var(--paper); border: 1px solid var(--border); border-radius: 3px; z-index: -1; transform: translate(4px, -4px); }
+.sheet.p9::after { z-index: -2; transform: translate(8px, -8px); }
+.shelf { position: relative; z-index: 0; }
+.none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
+.none svg { width: 34px; height: 34px; stroke-width: 1.3; }
+a.note:hover .sheet { transform: translateY(-3px); border-color: var(--accent); }
+.name { font-size: 14px; }
+.meta { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 3px; }
+.meta svg { width: 13px; height: 13px; }
+.late { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+
+.list .note { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 330px); gap: 14px; align-items: center; text-align: left; padding: 6px 12px; border-radius: 10px; }
+.list a.note:hover { background: var(--hover); }
+.list a.note:hover .sheet { transform: none; }
+.list .shelf { height: 50px; margin: 0; align-items: center; }
+.list .sheet::before, .list .sheet::after { display: none; }
+.list .none svg { width: 18px; height: 18px; }
+.list .meta { justify-content: flex-start; margin: 0; }
+
+#empty { text-align: center; color: var(--dim); padding: 16vh 20px 0; }
+#empty svg { width: 44px; height: 44px; stroke-width: 1.2; }
+#empty p { margin: 12px auto; max-width: 380px; }
+
+#reader { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
+#bar { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--border); }
+#bar .title { flex: 1; min-width: 0; padding: 0 8px; }
+#bar .title b { font-weight: 500; display: block; }
+#bar .title small { color: var(--dim); display: block; }
+#newer { background: var(--accent); color: var(--panel); border-radius: 17px; height: 34px; padding: 0 16px; margin-right: 8px; }
+#reader iframe { flex: 1; border: 0; width: 100%; }
+.off { opacity: .3; pointer-events: none; }
+
+@media (max-width: 820px) {
+  #side { position: fixed; inset: 0 auto 0 0; z-index: 6; transform: translateX(-102%); transition: transform .16s; box-shadow: 0 0 40px #0005; visibility: hidden; }
+  body.menu #side { transform: none; visibility: visible; }
+  body.menu #veil { position: fixed; inset: 0; z-index: 5; background: #0006; }
+  #burger { display: grid; }
+  #main { padding: 0 14px 40px; }
+  #crumbs { flex-basis: calc(100% - 60px); }
+  .box.find { flex: 1 0 100%; order: 1; }
+  #layout { margin-left: auto; }
+  #q { width: 100%; }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 12px; }
+  .shelf { height: 190px; }
+  .list .note { grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; }
+  .list .shelf { grid-row: span 2; }
+}
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Folders">
+  <h1>xnotes</h1>
+  <a class="nav" id="nav-home" href="#/"></a>
+  <a class="nav" id="nav-recent" href="#recent"></a>
+  <h2 id="tree-head">Folders</h2>
+  <div id="tree"></div>
+  <div id="foot" role="status"></div>
+</nav>
+<div id="veil"></div>
+<main id="main">
+  <div id="top">
+    <button class="round" id="burger" aria-label="Folders"></button>
+    <div id="crumbs"></div>
+    <label class="box find"><span id="q-icon" style="display:contents"></span><input id="q" type="search" placeholder="Search notes" aria-label="Search notes" autocomplete="off"></label>
+    <label class="box"><span id="sort-icon" style="display:contents"></span><select id="sort" aria-label="Sort by">
+      <option value="date">Date modified</option><option value="name">Name</option>
+    </select></label>
+    <div class="box set" id="layout"></div>
+    <button class="round" id="theme"></button>
+  </div>
+  <div id="folders"></div>
+  <div id="notes"></div>
+  <div id="empty" hidden></div>
+</main>
+<section id="reader" aria-label="Note" hidden>
+  <div id="bar">
+    <button class="round" id="r-back" aria-label="Back to notes" title="Back to notes"></button>
+    <div class="title"><b class="cut" id="r-name"></b><small class="cut" id="r-meta"></small></div>
+    <button id="newer" hidden>Show new version</button>
+    <a class="round" id="r-prev" aria-label="Previous note" title="Previous note"></a>
+    <a class="round" id="r-next" aria-label="Next note" title="Next note"></a>
+    <a class="round" id="r-save" aria-label="Download PDF" title="Download PDF"></a>
+    <a class="round" id="r-tab" target="_blank" rel="noopener" aria-label="Open in a new tab" title="Open in a new tab"></a>
+  </div>
+</section>
+
+<script type="module">
+// This page has a folder of its own: Apache answers for a folder with an index.html in it with that page, and will not list it.
+const LIB = new URL('./', location.href.split('#')[0]).href
+const ROOT = new URL('../xnotes-pdf/', LIB)
+const NOTES = new URL('../xnotes/', LIB)
+const LIB_VERSION = '?v=6.5.438'
+const NS = 'https://github.com/shardulvs/xnotes-android/sync'
+const CHECK_MS = 60_000
+
+const ICONS = {
+  home: ['M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z', 'M9 22V12h6v10'],
+  clock: ['M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0', 'M12 6v6l4 2'],
+  folder: ['M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z'],
+  search: ['M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0', 'M21 21l-4.35-4.35'],
+  sort: ['M21 16l-4 4-4-4', 'M17 20V4', 'M3 8l4-4 4 4', 'M7 4v16'],
+  gallery: ['M3 3h8v14H3Z', 'M13 3h8v14h-8Z', 'M2 21h20'],
+  list: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
+  right: ['M9 6l6 6-6 6'], prev: ['M15 18l-6-6 6-6'], next: ['M9 18l6-6-6-6'],
+  menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  note: ['M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7', 'M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z'],
+  canvas: ['M3 3h18v18H3Z', 'M3 9h18', 'M3 15h18', 'M9 3v18', 'M15 3v18'],
+  pdf: ['M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', 'M14 2v4a2 2 0 0 0 2 2h4', 'M10 9H8', 'M16 13H8', 'M16 17H8'],
+  save: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
+  tab: ['M15 3h6v6', 'M21 3l-9 9', 'M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5'],
+  auto: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M12 3v18', 'M12 7.5h4.5', 'M12 12h6', 'M12 16.5h4.5'],
+  light: ['M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 'M12 2v2', 'M12 20v2', 'M4.9 4.9l1.4 1.4', 'M17.7 17.7l1.4 1.4', 'M2 12h2', 'M20 12h2', 'M4.9 19.1l1.4-1.4', 'M17.7 6.3l1.4-1.4'],
+  dark: ['M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z'],
+}
+const $ = id => document.getElementById(id)
+
+/** An element; its text is always set as text, as names come from files. */
+function el(tag, cls, ...inside) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  e.append(...inside)
+  return e
+}
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  s.setAttribute('viewBox', '0 0 24 24')
+  s.setAttribute('aria-hidden', 'true')
+  for (const d of ICONS[name]) s.appendChild(document.createElementNS(s.namespaceURI, 'path')).setAttribute('d', d)
+  return s
+}
+const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
+const url = path => new URL(path.split('/').map(encodeURIComponent).join('/'), ROOT).href
+const parent = path => path.slice(0, Math.max(0, path.lastIndexOf('/')))
+const leaf = path => path.slice(path.lastIndexOf('/') + 1)
+const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare
+const keep = {
+  get: k => { try { return localStorage.getItem('xnotes.' + k) } catch { return null } },
+  set: (k, v) => { try { localStorage.setItem('xnotes.' + k, v) } catch { /* Private windows may keep nothing. */ } },
+}
+
+// --- the server's folders ---
+
+class Refused extends Error {}
+
+async function list(folder) {
+  const r = await fetch(folder, {
+    method: 'PROPFIND', headers: { Depth: '1', 'Content-Type': 'application/xml' }, cache: 'no-store',
+    body: `<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:" xmlns:x="${NS}"><prop><resourcetype/><getetag/><getcontentlength/><getlastmodified/><x:id/><x:md5/><x:of/></prop></propfind>`,
+  })
+  if (r.status === 404) return []
+  if (r.status !== 207) throw new Refused(`HTTP ${r.status}`)
+  const xml = new DOMParser().parseFromString(await r.text(), 'application/xml')
+  const out = []
+  for (const res of xml.getElementsByTagNameNS('DAV:', 'response')) {
+    const at = new URL(res.getElementsByTagNameNS('DAV:', 'href')[0].textContent.trim(), folder)
+    if (at.pathname.replace(/\/$/, '') === folder.pathname.replace(/\/$/, '')) continue
+    const say = (ns, name) => res.getElementsByTagNameNS(ns, name)[0]?.textContent.trim() ?? ''
+    out.push({
+      at, name: decodeURIComponent(at.pathname.replace(/\/$/, '').split('/').pop()),
+      folder: res.getElementsByTagNameNS('DAV:', 'collection').length > 0,
+      // Apache calls the tag of a file just written weak, and the same tag strong a moment later.
+      etag: say('DAV:', 'getetag').replace(/^W\//, ''), modified: Date.parse(say('DAV:', 'getlastmodified')) || 0,
+      id: say(NS, 'id'), md5: say(NS, 'md5'), of: say(NS, 'of'),
+    })
+  }
+  return out
+}
+
+/** Everything under [top], a level at a time, since servers refuse to list a whole tree at once. */
+async function walk(top) {
+  const files = [], folders = []
+  let level = [{ at: top, path: '' }]
+  while (level.length) {
+    const next = []
+    await Promise.all(level.map(async f => {
+      for (const e of await list(f.at)) {
+        if (e.name.startsWith('.')) continue
+        const path = f.path ? `${f.path}/${e.name}` : e.name
+        if (e.folder) { folders.push(path); next.push({ at: new URL(e.at.pathname.replace(/\/?$/, '/'), top), path }) } else files.push({ ...e, path })
+      }
+    }))
+    level = next
+  }
+  return { files, folders }
+}
+
+let notes = [], folders = [], seen = '', trouble = '', ready = false
+
+/** Reads the PDFs, and beside them the notes they are of, which know when they were written and what they are. */
+async function read() {
+  const [pdfs, own] = await Promise.all([walk(ROOT), walk(NOTES).catch(() => ({ files: [], folders: [] }))])
+  const sources = new Map(own.files.filter(f => f.id).map(f => [f.id, f]))
+  const found = []
+  for (const f of pdfs.files) {
+    if (!/\.pdf$/i.test(f.name)) continue
+    const [id, md5] = f.of.split(' ')
+    const s = sources.get(id)
+    if (s) sources.delete(id)
+    found.push({ path: f.path, name: (s?.name ?? f.name).replace(/\.\w+$/, ''), etag: f.etag, modified: s?.modified || f.modified, kind: kindOf(s?.name), late: !!s && s.md5 !== md5 })
+  }
+  // A note whose PDF is still to be made shows as such, rather than seeming lost.
+  for (const s of sources.values()) if (/\.(xnote|xcanvas|pdf)$/i.test(s.name)) found.push({ path: s.path, name: s.name.replace(/\.\w+$/, ''), etag: '', modified: s.modified, kind: kindOf(s.name), waits: true })
+  const dirs = new Set([...pdfs.folders, ...own.folders])
+  const now = JSON.stringify([found, [...dirs]])
+  if (now === seen && ready) return false
+  seen = now; notes = found; folders = [...dirs].sort(byName); ready = true
+  return true
+}
+const kindOf = name => /\.xnote$/i.test(name ?? '') ? 'note' : /\.xcanvas$/i.test(name ?? '') ? 'canvas' : 'pdf'
+
+let checking = false
+async function check() {
+  if (checking || document.hidden) return
+  checking = true
+  try {
+    const changed = await read()
+    trouble = ''
+    if (changed) draw()
+    $('foot').textContent = `Checked at ${clock(Date.now())}`
+  } catch (e) {
+    trouble = e instanceof Refused ? `The server refused (${e.message}).` : 'The server cannot be reached. Is Tailscale on?'
+    $('foot').textContent = trouble
+    if (!ready) draw()
+  } finally { checking = false }
+}
+
+// --- previews: the first page, drawn once for each version of a note and kept by the browser ---
+
+const store = await new Promise(done => {
+  try {
+    const r = indexedDB.open('xnotes-previews', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('p')
+    r.onsuccess = () => done(r.result)
+    r.onerror = () => done(null)
+  } catch { done(null) }
+})
+const ask = (mode, f) => new Promise(done => {
+  if (!store) return done(undefined)
+  const r = f(store.transaction('p', mode).objectStore('p'))
+  r.onsuccess = () => done(r.result)
+  r.onerror = () => done(undefined)
+})
+const previews = new Map(), keyOf = n => `${ROOT.pathname}${n.path}|${n.etag}`
+
+let lib
+const pdfjs = () => lib ??= import(LIB + 'pdf.js' + LIB_VERSION).then(m => { m.GlobalWorkerOptions.workerSrc = LIB + 'pdf.worker.js' + LIB_VERSION; return m })
+
+async function drawPreview(n) {
+  const m = await pdfjs()
+  // Only the parts the first page needs are fetched, so a large book is quick too.
+  const task = m.getDocument({ url: `${url(n.path)}?v=${encodeURIComponent(n.etag)}`, disableAutoFetch: true, disableStream: true, wasmUrl: LIB, isEvalSupported: false, verbosity: 0 })
+  try {
+    const doc = await task.promise, page = await doc.getPage(1), one = page.getViewport({ scale: 1 })
+    const view = page.getViewport({ scale: Math.min(480 / one.width, 480 / one.height) })
+    const canvas = el('canvas')
+    canvas.width = Math.max(1, Math.round(view.width)); canvas.height = Math.max(1, Math.round(view.height))
+    await page.render({ canvas, viewport: view, background: '#fff' }).promise
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', .85))
+    return { blob, pages: doc.numPages, ratio: one.width / one.height }
+  } finally { task.destroy() }
+}
+
+let running = 0
+const queue = []
+function turn() {
+  while (running < 3 && queue.length) {
+    const job = queue.shift()
+    running++
+    job().finally(() => { running--; turn() })
+  }
+}
+function preview(n) {
+  const key = keyOf(n)
+  if (!previews.has(key)) previews.set(key, new Promise(done => {
+    queue.push(async () => {
+      try {
+        let p = await ask('readonly', s => s.get(key))
+        if (!p) { p = await drawPreview(n); ask('readwrite', s => s.put(p, key)) }
+        done({ ...p, src: URL.createObjectURL(p.blob) })
+      } catch (e) { console.warn('no preview of', n.path, e); done(null) }
+    })
+    turn()
+  }))
+  return previews.get(key)
+}
+/** Forgets previews of versions that are gone. */
+async function tidy() {
+  const now = new Set(notes.map(keyOf))
+  for (const k of await ask('readonly', s => s.getAllKeys()) ?? []) if (k.startsWith(ROOT.pathname) && !now.has(k)) ask('readwrite', s => s.delete(k))
+  for (const [k, p] of previews) if (!now.has(k)) { previews.delete(k); p.then(v => v && URL.revokeObjectURL(v.src)) }
+}
+
+// --- the page ---
+
+const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+const dayOf = t => new Date(t).setHours(0, 0, 0, 0)
+function daysAgo(t) { return Math.round((dayOf(Date.now()) - dayOf(t)) / 864e5) }
+function when(t) {
+  const d = daysAgo(t)
+  if (d <= 0) return `Today ${clock(t)}`
+  if (d === 1) return `Yesterday ${clock(t)}`
+  return new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+}
+function groupOf(t) {
+  const d = daysAgo(t)
+  return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? 'Last 7 days' : new Date(t).toLocaleDateString([], { month: 'long', year: 'numeric' })
+}
+
+const link = path => '#/' + path.split('/').map(encodeURIComponent).join('/')
+/** What the address asks for: a folder, a note, or the recent ones. */
+function place() {
+  if (location.hash === '#recent') return { recent: true, folder: '' }
+  let path = ''
+  try { path = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent).join('/') } catch { /* Not one of ours. */ }
+  const note = notes.find(n => n.path === path && !n.waits)
+  return note ? { note, folder: parent(path) } : { folder: folders.includes(path) ? path : '' }
+}
+
+let sort = keep.get('sort') ?? 'date', layout = keep.get('layout') ?? 'gallery', theme = keep.get('theme') ?? 'auto'
+let last = { folder: '' }, shown = []
+const opened = new Set(JSON.parse(keep.get('open') ?? '[]'))
+
+const near = new IntersectionObserver(all => {
+  for (const e of all) if (e.isIntersecting) { near.unobserve(e.target); e.target.load() }
+}, { root: $('main'), rootMargin: '300px' })
+
+function size(sheet, ratio) {
+  const small = layout === 'list', h = small ? 46 : $('main').clientWidth < 700 ? 176 : 218, w = small ? 42 : $('main').clientWidth < 700 ? 130 : 172
+  const tall = ratio > 1 && !small ? h * .72 : h
+  const k = Math.min(w / ratio, tall)
+  sheet.style.height = `${Math.round(k)}px`; sheet.style.width = `${Math.round(k * ratio)}px`
+}
+
+function card(n, showFolder) {
+  const sheet = el('div', 'sheet', el('div', 'none', icon(n.kind)))
+  size(sheet, n.kind === 'canvas' ? 1.4 : 1 / 1.414)
+  const said = el('span', 'cut')
+  const tell = pages => {
+    said.textContent = [n.waits ? 'PDF on its way' : n.kind === 'canvas' ? 'Canvas' : pages && count(pages, 'page'), when(n.modified), showFolder && parent(n.path)].filter(Boolean).join(' · ')
+  }
+  tell()
+  const meta = el('div', 'meta', ...(n.kind === 'note' ? [] : [icon(n.kind)]), said)
+  if (n.late) { const dot = el('i', 'late'); dot.title = 'Changed since. The new PDF is on its way.'; meta.prepend(dot) }
+  const name = el('div', 'name cut', n.name)
+  name.title = n.name
+  const c = el(n.waits ? 'div' : 'a', 'note', el('div', 'shelf', sheet), name, meta)
+  if (n.waits) return c
+  c.href = link(n.path)
+  c.load = async () => {
+    const p = await preview(n)
+    if (!p) return
+    const img = el('img')
+    img.src = p.src; img.alt = ''
+    await img.decode().catch(() => {})
+    size(sheet, p.ratio)
+    sheet.replaceChildren(img)
+    if (n.kind !== 'canvas') sheet.classList.add(...(p.pages > 8 ? ['p2', 'p9'] : p.pages > 1 ? ['p2'] : []))
+    tell(p.pages)
+  }
+  near.observe(c)
+  return c
+}
+
+function drawTree(at) {
+  const kids = f => folders.filter(x => parent(x) === f)
+  const add = (f, depth) => {
+    const own = kids(f), open = opened.has(f) || at.startsWith(f + '/')
+    const twist = el(own.length ? 'button' : 'span', open ? 'twist open' : 'twist')
+    if (own.length) {
+      twist.append(icon('right'))
+      twist.setAttribute('aria-label', `${open ? 'Close' : 'Open'} ${leaf(f)}`)
+      twist.onclick = () => { opened.has(f) ? opened.delete(f) : opened.add(f); keep.set('open', JSON.stringify([...opened])); drawTree(at) }
+    }
+    const a = el('a', '', icon('folder'), el('span', 'cut', leaf(f)))
+    a.href = link(f); a.style.minWidth = 0
+    const row = el('div', f === at && !last.recent ? 'branch on' : 'branch', twist, a)
+    row.style.paddingLeft = `${depth * 14}px`
+    $('tree').append(row)
+    if (open) for (const k of own) add(k, depth + 1)
+  }
+  $('tree').replaceChildren()
+  for (const f of kids('')) add(f, 0)
+  $('tree-head').hidden = !folders.length
+}
+
+function draw() {
+  const now = place()
+  if (!now.note || !document.body.dataset.drawn) last = now.note ? { folder: now.folder } : now
+  if (ready) document.body.dataset.drawn = '1'
+  const { folder, recent } = last, words = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const main = $('main'), top = main.scrollTop
+
+  $('nav-home').classList.toggle('on', !recent && !folder)
+  $('nav-recent').classList.toggle('on', !!recent)
+  drawTree(folder)
+
+  const crumbs = []
+  if (words.length) crumbs.push(el('span', 'cut', 'Search results'))
+  else if (recent) crumbs.push(el('span', 'cut', 'Recent'))
+  else {
+    const parts = folder ? folder.split('/') : []
+    ;['Home', ...parts].forEach((p, i) => {
+      if (i) crumbs.push(icon('right'))
+      const c = el(i === parts.length ? 'span' : 'a', 'cut', p)
+      if (i < parts.length) c.href = link(parts.slice(0, i).join('/'))
+      crumbs.push(c)
+    })
+  }
+  $('crumbs').replaceChildren(...crumbs)
+
+  const has = p => words.every(w => p.toLowerCase().includes(w))
+  const within = words.length ? notes.filter(n => has(`${parent(n.path)}/${n.name}`)) : recent ? notes : notes.filter(n => parent(n.path) === folder)
+  const inner = words.length ? folders.filter(f => has(leaf(f))) : recent ? [] : folders.filter(f => parent(f) === folder)
+  const byDate = recent || sort === 'date'
+  shown = [...within].sort((a, b) => (byDate ? b.modified - a.modified : 0) || byName(a.name, b.name))
+  if (recent && !words.length) shown = shown.slice(0, 40)
+
+  $('folders').replaceChildren(...inner.map(f => {
+    const held = notes.filter(n => n.path.startsWith(f + '/')).length
+    const c = el('a', 'chip', icon('folder'), el('div', 'cut', el('div', 'cut', leaf(f)), el('small', '', count(held, 'note'))))
+    c.href = link(f)
+    return c
+  }))
+  $('folders').hidden = !inner.length
+
+  near.disconnect()
+  const groups = new Map()
+  for (const n of shown) { const g = recent && !words.length ? groupOf(n.modified) : ''; groups.has(g) ? groups.get(g).push(n) : groups.set(g, [n]) }
+  $('notes').replaceChildren(...[...groups].flatMap(([g, of]) => {
+    const body = el('div', layout, ...of.map(n => card(n, words.length || recent)))
+    return g ? [el('div', 'group', g, el('i', '', String(of.length))), body] : [body]
+  }))
+
+  const empty = !shown.length && !inner.length
+  $('empty').hidden = !empty
+  if (empty) $('empty').replaceChildren(icon(trouble ? 'auto' : words.length ? 'search' : 'folder'), el('p', '',
+    !ready ? trouble || 'Reading your notes…' : words.length ? 'No note or folder has that name.' : folder ? 'This folder has no notes.' : 'No notes yet. Write one in xnotes and it shows up here.'))
+  main.scrollTop = top
+  drawReader(now.note)
+  if (ready) tidy()
+}
+
+// --- reading a note ---
+
+let reading = null
+function drawReader(n) {
+  $('reader').hidden = !n
+  document.title = n ? `${n.name} – xnotes` : 'xnotes'
+  if (!n) { reading = null; document.querySelector('#reader iframe')?.remove(); return }
+  const at = `${url(n.path)}?v=${encodeURIComponent(n.etag)}`
+  $('r-name').textContent = n.name
+  $('r-meta').textContent = [parent(n.path), when(n.modified)].filter(Boolean).join(' · ')
+  $('r-save').href = $('r-tab').href = at
+  $('r-save').download = `${n.name}.pdf`
+  const all = shown.filter(x => !x.waits), i = all.findIndex(x => x.path === n.path)
+  for (const [id, x] of [['r-prev', all[i - 1]], ['r-next', i < 0 ? undefined : all[i + 1]]]) {
+    $(id).classList.toggle('off', !x)
+    x ? $(id).href = link(x.path) : $(id).removeAttribute('href')
+  }
+  // The page being read is not pulled away when a newer version arrives: it is offered.
+  if (reading?.path === n.path) { $('newer').hidden = reading.etag === n.etag; return }
+  show(n, at)
+}
+function show(n, at) {
+  reading = { path: n.path, etag: n.etag }
+  $('newer').hidden = true
+  document.querySelector('#reader iframe')?.remove()
+  const f = el('iframe')
+  f.title = n.name
+  f.src = `${at}#view=FitH`
+  $('reader').append(f)
+}
+$('newer').onclick = () => { reading = null; drawReader(place().note) }
+$('r-back').onclick = () => { location.hash = last.recent ? '#recent' : link(last.folder) }
+// Browsers without a PDF viewer of their own, as on Android, are given the file instead.
+if (navigator.pdfViewerEnabled === false) document.addEventListener('click', e => {
+  const n = e.target.closest?.('a.note') && notes.find(n => link(n.path) === e.target.closest('a.note').getAttribute('href'))
+  if (n) { e.preventDefault(); location.href = `${url(n.path)}?v=${encodeURIComponent(n.etag)}` }
+})
+
+// --- controls ---
+
+const system = matchMedia('(prefers-color-scheme: dark)')
+function dress() {
+  document.documentElement.dataset.theme = theme === 'auto' ? (system.matches ? 'dark' : 'light') : theme
+  const said = { auto: 'Colours follow the system', light: 'Light', dark: 'Dark' }[theme]
+  $('theme').replaceChildren(icon(theme)); $('theme').title = said; $('theme').setAttribute('aria-label', said)
+}
+system.onchange = dress
+$('theme').onclick = () => { theme = { auto: 'light', light: 'dark', dark: 'auto' }[theme]; keep.set('theme', theme); dress() }
+dress()
+
+$('nav-home').append(icon('home'), 'Home')
+$('nav-recent').append(icon('clock'), 'Recent')
+for (const [id, name] of [['burger', 'menu'], ['q-icon', 'search'], ['sort-icon', 'sort'], ['r-back', 'prev'], ['r-prev', 'prev'], ['r-next', 'next'], ['r-save', 'save'], ['r-tab', 'tab']]) $(id).append(icon(name))
+for (const [k, said] of [['gallery', 'Previews'], ['list', 'List']]) {
+  const b = el('button', '', icon(k))
+  b.title = said; b.setAttribute('aria-label', said)
+  b.onclick = () => { layout = k; keep.set('layout', k); mark(); draw() }
+  b.dataset.k = k
+  $('layout').append(b)
+}
+function mark() { for (const b of $('layout').children) { b.classList.toggle('on', b.dataset.k === layout); b.setAttribute('aria-pressed', b.dataset.k === layout) } }
+mark()
+$('sort').value = sort
+$('sort').onchange = () => { sort = $('sort').value; keep.set('sort', sort); draw() }
+$('q').oninput = () => { draw(); $('main').scrollTop = 0 }
+$('burger').onclick = () => document.body.classList.add('menu')
+$('veil').onclick = () => document.body.classList.remove('menu')
+addEventListener('hashchange', () => {
+  document.body.classList.remove('menu')
+  if (!place().note && $('reader').hidden) { $('q').value = ''; $('main').scrollTop = 0 }
+  draw()
+})
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('reader').hidden) $('r-back').click()
+  else if (e.key === 'Escape') { $('q').value = ''; draw() }
+  else if (e.key === '/' && document.activeElement !== $('q') && $('reader').hidden) { e.preventDefault(); $('q').focus() }
+})
+document.addEventListener('visibilitychange', check)
+addEventListener('focus', check)
+setInterval(check, CHECK_MS)
+
+draw()
+check()
+</script>
+</body>
+</html>

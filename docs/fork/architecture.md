@@ -54,6 +54,18 @@ property `of`: the id and MD5 of what it is of, and its own size as made.
   "(edited)" and left to them.
 - The notes are synced before this starts, a waiting pass interrupts it, and its failures never show as sync trouble.
 
+### The notes page
+
+`app/src/main/assets/viewer/index.html` is the whole page, without a build step or a framework; pdf.js beside it draws the
+previews and the browser's own viewer shows an opened note. `NotesPage` puts the files in `xnotes-view` on the server, once
+per build that changes them, before the copies are made. A newer build's page is never replaced by an older one's.
+
+The page lists `xnotes-pdf` and `xnotes` itself with `PROPFIND`, using the browser's login, and joins them by the copies'
+`of`: the note gives the date and kind, the copy the PDF. It looks again every minute and on focus. Previews are drawn once
+for each version of a PDF and kept in the browser's IndexedDB.
+
+To work on it, upload the folder to `xnotes-view` on the test server and reload; the app is not needed.
+
 ## Updates
 
 `UpdateButton` (ui) -> `AppUpdate` (platform) -> `releases/latest/download/newest.properties` on GitHub: build number,

@@ -15,6 +15,7 @@ Things that cost time once. One line of what happens, one of what to do.
 ## The simulator
 
 - Tapping Pen while it is the tool opens its options, and the next stroke only closes them. A new canvas starts on Pan.
+- Puppeteer's `authenticate` leaves Firefox's PDF viewer empty. Test the notes page through a proxy that adds the login.
 - The connect dialog moves when the keyboard opens: go from field to field with `input keyevent 61` (Tab), not taps.
 
 ## WebDAV on Apache
@@ -23,6 +24,7 @@ Things that cost time once. One line of what happens, one of what to do.
   carry the password along; pass `folder = true`.
 - `PUT` returns no ETag, and an ETag is weak (`W/`) for about a second after a write.
 - `PROPFIND` with depth infinity is refused with 403. Walk the tree a level at a time.
+- **An `index.html` in a folder makes Apache answer 405 to `PROPFIND` there.** Never put one in `xnotes` or `xnotes-pdf`.
 - `LOCK` on a name with nothing there makes an empty file of it. Look before locking.
 - `PUT` into a folder locked by someone else can answer 207, not 423. Treat 207 on a `PUT` as a failure.
 

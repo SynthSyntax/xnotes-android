@@ -1,5 +1,6 @@
 package com.xnotes.platform.sync
 
+import android.util.Log
 import com.xnotes.core.sync.Cloud
 import com.xnotes.core.sync.CloudException
 import com.xnotes.core.sync.CloudException.Kind
@@ -33,6 +34,7 @@ internal class WebDavCloud(
     private val remember: (String) -> Unit,
     private val pause: (Long) -> Unit = { Thread.sleep(it) },
     private val pdfs: PdfCopies? = null,
+    private val page: NotesPage? = null,
 ) : CloudService {
 
     @Volatile private var closed = false
@@ -190,6 +192,13 @@ internal class WebDavCloud(
     }
 
     override fun copies(items: List<RemoteItem>, here: (String) -> Boolean, drawer: CopyDrawer, stop: () -> Boolean) = answering {
+        // The page is small and rarely new, and there is something to look at while the first copies are made.
+        try {
+            page?.bring()
+        } catch (e: DavException) {
+            // The copies can do without it.
+            Log.w("xnotes.copies", "no page: $e")
+        }
         pdfs?.bring(items, here, drawer) { closed || stop() }
         Unit
     }
