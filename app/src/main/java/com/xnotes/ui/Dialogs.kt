@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -243,7 +244,7 @@ internal fun DialogField(
     error: String? = null,
     lines: Int = 1,
     autoFocus: Boolean = false,
-    /** Shows dots for what is typed, and keeps it out of the keyboard's suggestions. */
+    /** Shows dots for what is typed until the eye at its end is tapped, and keeps it out of the keyboard's suggestions. */
     secret: Boolean = false,
     onDone: (() -> Unit)? = null,
     onEscape: (() -> Unit)? = null,
@@ -251,6 +252,7 @@ internal fun DialogField(
     val palette = LocalPalette.current
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
     if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label != null) {
@@ -275,7 +277,7 @@ internal fun DialogField(
             singleLine = lines == 1,
             minLines = lines,
             maxLines = if (lines == 1) 1 else 10,
-            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (secret && !shown) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = when {
                 secret -> KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
                 lines == 1 -> KeyboardOptions(imeAction = ImeAction.Done)
@@ -290,26 +292,40 @@ internal fun DialogField(
                     focused -> palette.accent
                     else -> null
                 }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(shape)
-                        .background(panelColors().card)
-                        .then(if (edge != null) Modifier.border(1.5.dp, edge.toComposeColor(), shape) else Modifier)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
-                ) {
-                    if (placeholder != null && value.text.isEmpty()) {
-                        Text(placeholder, color = palette.textDim.toComposeColor(), fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1)
+                Box {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(shape)
+                            .background(panelColors().card)
+                            .then(if (edge != null) Modifier.border(1.5.dp, edge.toComposeColor(), shape) else Modifier)
+                            .padding(start = 16.dp, top = 12.dp, end = if (secret) EYE_SIZE else 16.dp, bottom = 12.dp),
+                        contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
+                    ) {
+                        if (placeholder != null && value.text.isEmpty()) {
+                            Text(placeholder, color = palette.textDim.toComposeColor(), fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1)
+                        }
+                        inner()
                     }
-                    inner()
+                    if (secret) RevealButton(shown, Modifier.align(Alignment.CenterEnd)) { shown = !shown }
                 }
             },
         )
         if (error != null) {
             Text(error, color = palette.danger.toComposeColor(), fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
         }
+    }
+}
+
+private val EYE_SIZE = 48.dp
+
+/** The eye at the end of a secret field: shows what was typed, or hides it again. */
+@Composable
+private fun RevealButton(shown: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val label = stringResource(if (shown) R.string.hide_password else R.string.show_password)
+    Box(modifier.size(EYE_SIZE).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(if (shown) XnotesIcons.eyeOff else XnotesIcons.eye, label, tint = LocalPalette.current.textDim.toComposeColor(), modifier = Modifier.size(20.dp))
     }
 }
 
@@ -323,7 +339,7 @@ internal fun DialogField(
     error: String? = null,
     lines: Int = 1,
     autoFocus: Boolean = false,
-    /** Shows dots for what is typed, and keeps it out of the keyboard's suggestions. */
+    /** Shows dots for what is typed until the eye at its end is tapped, and keeps it out of the keyboard's suggestions. */
     secret: Boolean = false,
     onDone: (() -> Unit)? = null,
     onEscape: (() -> Unit)? = null,

@@ -1253,6 +1253,8 @@
     <string name="sync_server_address">Address</string>
     <string name="sync_server_user">User name</string>
     <string name="sync_server_password">Password</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
     <string name="sync_server_trying">Connecting…</string>
     <string name="sync_server_wrong_address">That is not a secure (https) address.</string>
     <string name="sync_server_wrong_login">The server did not accept this user name and password.</string>
