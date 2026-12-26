@@ -157,6 +157,10 @@ try {
   $('#r-back').click()
   await until('back leads to the folder', () => $('#reader').hidden && location.hash === '#/Maths' && names() === 'Behind')
 
+  const worn = () => document.documentElement.dataset.theme, first = worn(), other = first === 'dark' ? 'light' : 'dark'
+  $('#theme').click(); if (worn() !== other) bad.push('the theme does not switch')
+  $('#theme').click(); if (worn() !== first) bad.push('the theme does not switch back')
+
   // Renaming and deleting.
   const cell = n => all('.cell').find(c => c.querySelector('.name').textContent === n)
   const press = (t, within = '#ask') => { const b = all(within + ' button').find(b => (b.textContent || b.title) === t); if (!b) throw new Error('no button ' + t); b.click() }

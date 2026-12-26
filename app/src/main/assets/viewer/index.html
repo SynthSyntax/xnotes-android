@@ -455,7 +455,7 @@ function place() {
   return note ? { note, folder: parent(path) } : { folder: folders.includes(path) ? path : '' }
 }
 
-let sort = keep.get('sort') ?? 'date', layout = keep.get('layout') ?? 'gallery', theme = keep.get('theme') ?? 'auto'
+let sort = keep.get('sort') ?? 'date', layout = keep.get('layout') ?? 'gallery'
 let last = { folder: '' }, shown = []
 const opened = new Set(JSON.parse(keep.get('open') ?? '[]'))
 
@@ -830,14 +830,14 @@ async function again() { while (checking) await new Promise(r => setTimeout(r, 5
 
 // --- controls ---
 
-const system = matchMedia('(prefers-color-scheme: dark)')
+// Until one is chosen, the page opens in the system's.
+let theme = ['light', 'dark'].find(t => t === keep.get('theme')) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 function dress() {
-  document.documentElement.dataset.theme = theme === 'auto' ? (system.matches ? 'dark' : 'light') : theme
-  const said = { auto: 'Colours follow the system', light: 'Light', dark: 'Dark' }[theme]
+  document.documentElement.dataset.theme = theme
+  const said = theme === 'dark' ? 'Switch to light' : 'Switch to dark'
   $('theme').replaceChildren(icon(theme)); $('theme').title = said; $('theme').setAttribute('aria-label', said)
 }
-system.onchange = dress
-$('theme').onclick = () => { theme = { auto: 'light', light: 'dark', dark: 'auto' }[theme]; keep.set('theme', theme); dress() }
+$('theme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; keep.set('theme', theme); dress() }
 dress()
 
 $('nav-home').append(icon('home'), 'Home')
